@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>放煙火</title>
+    <meta name="description" content="做一顆自己的煙火，編一場秀，邀朋友飛進花火裡。" />
+    <meta name="theme-color" content="#070d26" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="放煙火" />
+    <meta property="og:title" content="放煙火" />
+    <meta property="og:description" content="做一顆自己的煙火，編一場秀，邀朋友飛進花火裡。" />
+    <meta property="og:url" content="https://fireworks.jacob.workers.dev/" />
+    <meta property="og:image" content="https://fireworks.jacob.workers.dev/og.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script>
+      // 剛好在部署時開啟，可能要到已經換掉的檔案：稍等後重新整理，15 秒內最多一次
+      (function () {
+        function retry() {
+          var last = Number(sessionStorage.getItem('fireworks:retry') || 0);
+          if (Date.now() - last < 15000) return;
+          sessionStorage.setItem('fireworks:retry', String(Date.now()));
+          setTimeout(function () { location.reload(); }, 1200);
+        }
+        addEventListener('vite:preloadError', retry);
+        addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT') retry(); }, true);
+      })();
+    </script>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/display.woff2" as="font" type="font/woff2" crossorigin />
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "fireworks",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-15",
+  "assets": {
+    "directory": "dist",
+    "binding": "ASSETS",
+    // 找不到檔案時交給 Worker 決定：頁面路徑回首頁，不存在的 JS 回 404。
+    // 若用 single-page-application，部署瞬間缺少的 JS 會變成 HTML 並被永久快取。
+    "not_found_handling": "none",
+    // 其他存在的檔案都由靜態資源直接回應，不會執行 Worker
+    "run_worker_first": ["/api/*", "/firework/*", "/user/*"]
+  },
+  "cache": { "enabled": true },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "fireworks", "database_id": "535a4155-140f-4139-b449-552b9c264eb8", "migrations_dir": "migrations" }
+  ],
+  // 每位使用者的寫入頻率上限
+  "ratelimits": [{ "name": "WRITES", "namespace_id": "7301", "simple": { "limit": 60, "period": 60 } }],
+  "vars": { "FIREBASE_PROJECT_ID": "stratoxphere-platform" },
+  "observability": { "enabled": true, "head_sampling_rate": 0.1 }
+}

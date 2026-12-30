@@ -1,0 +1,115 @@
+import type { Layer, Recipe } from '../../shared/recipe';
+import type { Launch } from '../engine/timeline';
+import { duration, riseTime } from '../engine/timing';
+import { seeded } from '../engine/shapes';
+import type { Cue } from '../../shared/show';
+
+/** 煙火的顏色來自金屬鹽的焰色 */
+export const SALTS = [
+  { name: '鍶紅', hex: 0xff2a1f },
+  { name: '鈣橙', hex: 0xff7a1c },
+  { name: '鈉黃', hex: 0xffc21f },
+  { name: '炭金', hex: 0xe8963c },
+  { name: '鋇綠', hex: 0x2fe06a },
+  { name: '銅青', hex: 0x1fc7d9 },
+  { name: '銅藍', hex: 0x2f62ff },
+  { name: '鉀紫', hex: 0xa044ff },
+  { name: '鋰桃', hex: 0xff4d8d },
+  { name: '鎂白', hex: 0xf2f4ff },
+] as const;
+const C = Object.fromEntries(SALTS.map((s) => [s.name, s.hex])) as Record<(typeof SALTS)[number]['name'], number>;
+
+export const layer = (over: Partial<Layer> = {}): Layer => ({
+  shape: 'sphere', count: 160, radius: 45, life: 2, fall: 0.5, trail: 0.35, size: 1,
+  glitter: 0, strobe: 0, split: false, delay: 0, tilt: 0, colors: [C.鍶紅, C.鈉黃], ...over,
+});
+const recipe = (height: number, ...layers: Layer[]): Recipe => ({ v: 1, height, tail: C.炭金, layers });
+
+export const PRESETS: { name: string; recipe: Recipe }[] = [
+  { name: '紅牡丹', recipe: recipe(130,
+    layer({ count: 220, radius: 52, colors: [C.鍶紅, C.鋰桃] }),
+    layer({ count: 60, radius: 22, trail: 0.15, colors: [C.鈉黃, C.鎂白] })) },
+  { name: '金柳', recipe: recipe(165,
+    layer({ count: 150, radius: 58, life: 4.4, fall: 0.85, trail: 1.3, size: 0.8, glitter: 0.35, colors: [C.鈉黃, C.炭金] })) },
+  { name: '土星', recipe: recipe(135,
+    layer({ count: 140, radius: 24, trail: 0.1, colors: [C.銅藍, C.銅青] }),
+    layer({ shape: 'ring', count: 90, radius: 56, tilt: 24, trail: 0.45, colors: [C.鎂白, C.鉀紫] })) },
+  { name: '椰子樹', recipe: recipe(120,
+    layer({ shape: 'fountain', count: 26, radius: 62, life: 2.6, fall: 0.9, trail: 1.1, size: 2.1, glitter: 0.8, colors: [C.鈉黃, C.炭金] })) },
+  { name: '心動', recipe: recipe(125,
+    layer({ shape: 'heart', count: 110, radius: 46, trail: 0.1, fall: 0.25, size: 1.3, colors: [C.鋰桃, C.鍶紅] }),
+    layer({ shape: 'heart', count: 60, radius: 26, trail: 0.1, fall: 0.25, delay: 0.25, colors: [C.鎂白, C.鋰桃] })) },
+  { name: '千輪菊', recipe: recipe(155,
+    layer({ count: 210, radius: 50, life: 2.7, trail: 0.3, split: true, colors: [C.鈣橙, C.銅青] })) },
+  { name: '銀河', recipe: recipe(145,
+    layer({ shape: 'spiral', count: 230, radius: 62, tilt: 68, life: 2.8, trail: 0.4, fall: 0.2, colors: [C.鎂白, C.銅藍] }),
+    layer({ count: 50, radius: 14, trail: 0.1, colors: [C.鈉黃, C.鈣橙] })) },
+  { name: '滿天星', recipe: recipe(150,
+    layer({ count: 190, radius: 55, life: 3.4, fall: 0.35, trail: 0.05, strobe: 1, size: 1.1, colors: [C.鋇綠, C.鎂白] }),
+    layer({ count: 80, radius: 30, life: 1.4, colors: [C.鋇綠, C.鈉黃] })) },
+];
+
+export function randomRecipe(): Recipe {
+  const pick = <T>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]!;
+  const between = (a: number, b: number, step = 0.05) => +(Math.round((a + Math.random() * (b - a)) / step) * step).toFixed(2);
+  const shapes = ['sphere', 'sphere', 'sphere', 'ring', 'saturn', 'spiral', 'fountain', 'star', 'heart'] as const;
+  const n = pick([1, 2, 2, 3]);
+  return {
+    v: 1,
+    height: Math.round(between(100, 180, 1)),
+    tail: pick(SALTS).hex,
+    layers: Array.from({ length: n }, (_, i) => {
+      const willow = Math.random() < 0.25;
+      return layer({
+        shape: pick(shapes),
+        count: Math.round(between(60, 240, 10)),
+        radius: Math.round(between(25, 65, 1) * (1 - i * 0.25)),
+        life: willow ? between(3, 4.5, 0.1) : between(1.4, 2.8, 0.1),
+        fall: willow ? between(0.7, 1) : between(0.15, 0.6),
+        trail: willow ? between(0.8, 1.4) : between(0.05, 0.6),
+        size: between(0.7, 1.6, 0.1),
+        glitter: Math.random() < 0.35 ? between(0.2, 0.8) : 0,
+        strobe: Math.random() < 0.2 ? between(0.5, 1) : 0,
+        split: Math.random() < 0.18,
+        delay: i ? pick([0, 0, 0.25, 0.5]) : 0,
+        tilt: pick([0, 0, 20, 35, 60]),
+        colors: [pick(SALTS).hex, pick(SALTS).hex],
+      });
+    }),
+  };
+}
+
+/** 自動編排：開場獨奏、左右對稱、扇形推進、滿場收尾。回傳開花時間對齊的發射表。 */
+export function compose(recipes: Recipe[], seed = 1): Cue[] {
+  if (!recipes.length) return [];
+  const random = seeded(seed);
+  const cues: Cue[] = [];
+  const n = recipes.length;
+  const at = (seconds: number, i: number, x: number, z: number) => {
+    const k = i % n;
+    // 不同高度的煙火升空時間不同，往前推才能同時開花
+    cues.push([Math.max(0, Math.round((seconds + 3.4 - riseTime(recipes[k]!)) * 1000)), k, Math.round(x), Math.round(z)]);
+  };
+  let t = 0;
+  for (let i = 0; i < Math.min(4, Math.max(2, n)); i++, t += 2.6) at(t, i, (random() - 0.5) * 120, (random() - 0.5) * 60);
+  for (let i = 0; i < 5; i++, t += 1.9) {
+    const x = 60 + i * 26;
+    at(t, i, -x, -20);
+    at(t, i, x, -20);
+  }
+  for (let round = 0; round < 2; round++, t += 1.6) {
+    for (let i = 0; i < 7; i++, t += 0.28) {
+      const k = round ? 6 - i : i;
+      at(t, round + 1, (k - 3) * 62, -40 + Math.abs(k - 3) * 22);
+    }
+  }
+  t += 0.8;
+  for (let i = 0; i < 22; i++, t += 0.24) at(t, Math.floor(random() * n), (random() - 0.5) * 380, (random() - 0.5) * 200);
+  t += 0.8;
+  const big = recipes.reduce((best, r, i) => (duration(r) > duration(recipes[best]!) ? i : best), 0);
+  for (let i = -2; i <= 2; i++) at(t, big, i * 82, -30);
+  return cues.sort((a, b) => a[0] - b[0]);
+}
+
+export const toLaunches = (cues: Cue[], recipes: (Recipe | undefined)[]): Launch[] =>
+  cues.flatMap(([t, i, x, z]) => (recipes[i] ? [{ t: t / 1000, recipe: recipes[i], x, z }] : []));

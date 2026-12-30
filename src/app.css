@@ -1,0 +1,212 @@
+@font-face {
+  font-family: 'Dela Subset';
+  src: url('/display.woff2') format('woff2');
+  font-display: swap;
+}
+
+:root {
+  --night: #070d26;
+  --ink: #101a42;
+  --ink-2: #1a2759;
+  --ink-3: #2a3a78;
+  --line: #33448a;
+  --text: #f4f1ea;
+  --soft: #b4bfe6;
+  --red: #d63a25;
+  --red-hot: #e84a33;
+  --gold: #ffc24a;
+  --display: 'Dela Subset', 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --panel: 392px;
+  --head: 60px;
+  color-scheme: dark;
+  accent-color: var(--gold);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--night);
+}
+body {
+  color: var(--text);
+  font: 400 15px/1.55 system-ui, 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+::selection {
+  background: var(--gold);
+  color: var(--ink);
+}
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1,
+h2 {
+  font-family: var(--display);
+  font-weight: 400;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+h1 {
+  font-size: 1.6rem;
+}
+h2 {
+  font-size: 1.1rem;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.25em;
+  text-decoration-thickness: 1px;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--ink-3);
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  touch-action: manipulation;
+  transition: background 0.15s, scale 0.25s var(--ease);
+}
+.btn:hover {
+  background: #354790;
+}
+.btn:active {
+  scale: 0.95;
+  transition-duration: 0.15s, 0.05s;
+}
+.btn.main {
+  background: var(--red);
+}
+.btn.main:hover {
+  background: var(--red-hot);
+}
+.btn.quiet {
+  background: transparent;
+  color: var(--soft);
+  padding: 0 12px;
+}
+.btn.quiet:hover {
+  background: var(--ink-2);
+  color: var(--text);
+}
+.btn:disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+.btn.big {
+  min-height: 54px;
+  padding: 0 28px;
+  font-size: 1.05rem;
+}
+
+.panel {
+  position: absolute;
+  z-index: 2;
+  top: var(--head);
+  bottom: 14px;
+  left: 14px;
+  width: var(--panel);
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  background: var(--ink);
+  overflow: hidden;
+}
+.panel > .scroll {
+  flex: 1;
+  min-height: 0;
+  padding: 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.panel > .foot {
+  display: flex;
+  gap: 8px;
+  padding: 12px 18px;
+  background: var(--ink-2);
+}
+.soft {
+  color: var(--soft);
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+.field {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--night);
+  caret-color: var(--gold);
+}
+.field::placeholder {
+  color: #8f9bcb;
+}
+.on-sky {
+  text-shadow: 0 1px 14px rgb(4 8 26 / 0.8);
+}
+
+@media (max-width: 760px) {
+  .panel {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    height: 54dvh;
+    border-radius: 16px 16px 0 0;
+  }
+  .panel > .foot {
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  /* 避免 iOS 聚焦輸入框時放大畫面 */
+  .field {
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

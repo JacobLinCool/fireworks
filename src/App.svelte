@@ -1,0 +1,167 @@
+<script lang="ts">
+  import Shrink from '@lucide/svelte/icons/minimize';
+  import { fly } from 'svelte/transition';
+  import { router } from './lib/router.svelte';
+  import { toasts } from './lib/toast.svelte';
+  import { view } from './lib/view.svelte';
+  import CameraRail from './ui/CameraRail.svelte';
+  import Header from './ui/Header.svelte';
+  import Stick from './ui/Stick.svelte';
+  import Box from './pages/Box.svelte';
+  import FireworkPage from './pages/Firework.svelte';
+  import Home from './pages/Home.svelte';
+  import ShowEditor from './pages/ShowEditor.svelte';
+  import Studio from './pages/Studio.svelte';
+  import UserPage from './pages/User.svelte';
+
+  let canvas: HTMLCanvasElement;
+  const route = $derived(router.route);
+  const hasPanel = $derived(['studio', 'edit', 'box', 'show'].includes(route.page));
+
+  $effect(() => void view.start(canvas));
+  $effect(() => {
+    void route;
+    view.immersive = false;
+  });
+
+  function onkeydown(e: KeyboardEvent) {
+    if (e.key === 'Escape' && view.immersive) view.immersive = false;
+  }
+</script>
+
+<svelte:window {onkeydown} />
+
+<canvas bind:this={canvas} class={{ ready: view.stage }} aria-label="煙火夜空"></canvas>
+
+{#if view.failed}
+  <p class="failed" role="alert">這個瀏覽器無法顯示 3D 畫面。請開啟硬體加速，或換一個支援 WebGL 2 的瀏覽器。</p>
+{/if}
+
+<!-- 用 visibility 隱藏而不卸載，回來時編輯狀態還在 -->
+<div class={['ui', { hidden: view.immersive }]}>
+  <Header />
+  {#if route.page === 'home'}
+    <Home />
+  {:else if route.page === 'studio'}
+    <Studio />
+  {:else if route.page === 'edit'}
+    {#key route.id}<Studio id={route.id} />{/key}
+  {:else if route.page === 'box'}
+    <Box />
+  {:else if route.page === 'show'}
+    <ShowEditor />
+  {:else if route.page === 'firework'}
+    {#key route.id}<FireworkPage id={route.id} />{/key}
+  {:else if route.page === 'user'}
+    {#key route.id}<UserPage id={route.id} />{/key}
+  {:else}
+    <section class="panel missing">
+      <div class="scroll">
+        <h1>這裡沒有煙火</h1>
+        <p class="soft">網址可能打錯了。</p>
+        <a class="btn main" href="/">回到湖邊</a>
+      </div>
+    </section>
+  {/if}
+  <CameraRail />
+</div>
+
+{#if view.mode === 'fly'}<Stick lifted={hasPanel && !view.immersive} />{/if}
+{#if view.immersive}
+  <button class="btn back" onclick={() => (view.immersive = false)} aria-label="顯示介面"><Shrink size={20} /></button>
+{/if}
+
+<div class="toasts" role="status">
+  {#each toasts as t (t.id)}
+    <p class={{ bad: t.bad }} in:fly={{ y: 20, duration: 250 }} out:fly={{ y: -10, duration: 150 }}>{t.text}</p>
+  {/each}
+</div>
+
+<style>
+  canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    touch-action: none;
+    cursor: grab;
+    transition: opacity 0.8s;
+  }
+  canvas.ready {
+    opacity: 1;
+  }
+  canvas:active {
+    cursor: grabbing;
+  }
+  .ui {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    transition: opacity 0.3s, visibility 0.3s;
+  }
+  .ui > :global(*) {
+    pointer-events: auto;
+  }
+  .ui > :global(header) {
+    pointer-events: none;
+  }
+  .hidden {
+    opacity: 0;
+    visibility: hidden;
+  }
+  .back {
+    position: fixed;
+    top: 12px;
+    right: 14px;
+    width: 44px;
+    padding: 0;
+    opacity: 0.6;
+  }
+  .back:hover {
+    opacity: 1;
+  }
+  .missing {
+    bottom: auto;
+    height: auto;
+  }
+  .missing .scroll {
+    display: grid;
+    gap: 14px;
+  }
+  .failed {
+    position: fixed;
+    z-index: 5;
+    top: var(--head);
+    left: 50%;
+    max-width: 90vw;
+    padding: 12px 18px;
+    translate: -50% 0;
+    border-radius: 8px;
+    background: var(--red);
+  }
+  .toasts {
+    position: fixed;
+    z-index: 10;
+    top: 68px;
+    left: 50%;
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    width: max-content;
+    max-width: 86vw;
+    translate: -50% 0;
+    pointer-events: none;
+  }
+  .toasts p {
+    padding: 10px 18px;
+    border-radius: 8px;
+    background: var(--gold);
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .toasts .bad {
+    background: var(--red);
+    color: #fff;
+  }
+</style>

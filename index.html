@@ -23,7 +23,7 @@
           setTimeout(function () { location.reload(); }, 1200);
         }
         addEventListener('vite:preloadError', retry);
-        addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT') retry(); }, true);
+        addEventListener('error', function (e) { if (e.target && /^(SCRIPT|LINK)$/.test(e.target.tagName)) retry(); }, true);
       })();
     </script>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />

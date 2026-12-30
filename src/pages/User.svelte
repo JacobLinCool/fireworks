@@ -10,6 +10,7 @@
   import { game } from '../lib/game.svelte';
   import { t } from '../lib/i18n.svelte';
   import { compose, toLaunches } from '../lib/presets';
+  import { scene } from '../lib/scene.svelte';
   import { share } from '../lib/share';
   import { toast } from '../lib/toast.svelte';
   import { view } from '../lib/view.svelte';
@@ -67,6 +68,12 @@
       stage.timeline.playing = false;
     };
     phase = 'ready';
+  });
+
+  // 看別人的秀，場景一律照作者的設定，不受觀眾自己的場景影響
+  $effect(() => {
+    scene.fixed = saved?.place ?? 'lake';
+    return () => (scene.fixed = undefined);
   });
 
   function start() {

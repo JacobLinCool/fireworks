@@ -3,9 +3,12 @@
   import Film from '@lucide/svelte/icons/video';
   import Shore from '@lucide/svelte/icons/tent-tree';
   import Tune from '@lucide/svelte/icons/sliders-horizontal';
+  import Landmark from '@lucide/svelte/icons/landmark';
   import Expand from '@lucide/svelte/icons/maximize';
+  import { REGIONS, type CityId, type PlaceId, type Region } from '../../shared/places';
   import type { CameraMode } from '../engine/camera';
   import { t } from '../lib/i18n.svelte';
+  import { scene } from '../lib/scene.svelte';
   import { view } from '../lib/view.svelte';
   import type { Key } from '../locales';
   import Slider from './Slider.svelte';
@@ -20,6 +23,16 @@
   let hint = $state<Key | ''>('');
   let timer = 0;
 
+  const regions = Object.entries(REGIONS).map(([id, cities]) => ({ id: id as Region, cities: Object.keys(cities) as CityId[] }));
+  function place(e: Event & { currentTarget: HTMLSelectElement }) {
+    const v = e.currentTarget.value;
+    if (scene.edit) scene.edit(v as PlaceId);
+    else if (v === 'near') {
+      e.currentTarget.value = scene.current;
+      void scene.locate();
+    } else scene.choose(v as PlaceId);
+  }
+
   function pick(m: (typeof modes)[number]) {
     view.stage?.rig.setMode(m.id);
     hint = m.hint;
@@ -33,6 +46,22 @@
     <button aria-pressed={view.mode === m.id} onclick={() => pick(m)}><m.icon size={20} />{t(`cam.${m.id}`)}</button>
   {/each}
   <hr />
+  <!-- 看別人的秀時，場景由作者決定，不提供切換 -->
+  {#if scene.edit || !scene.fixed}
+  <!-- 透明的原生選單疊在按鈕上，手機會開啟系統的選擇器 -->
+  <label title={t('scene')}>
+    <Landmark size={20} />{t('scene')}
+    <select aria-label={t('scene')} value={scene.current} onchange={place}>
+      {#if !scene.edit}<option value="near">{t('scene.near')}</option>{/if}
+      <option value="lake">{t('place.lake')}</option>
+      {#each regions as r (r.id)}
+        <optgroup label={t(`region.${r.id}`)}>
+          {#each r.cities as id (id)}<option value={id}>{t(`place.${id}`)}</option>{/each}
+        </optgroup>
+      {/each}
+    </select>
+  </label>
+  {/if}
   <button aria-expanded={open} onclick={() => (open = !open)}><Tune size={20} />{t('cam.tune')}</button>
   <button onclick={() => (view.immersive = true)}><Expand size={20} />{t('cam.wide')}</button>
 
@@ -76,7 +105,9 @@
     border: 0;
     border-top: 1px solid var(--line);
   }
-  button {
+  button,
+  label {
+    position: relative;
     display: grid;
     justify-items: center;
     gap: 2px;
@@ -90,7 +121,23 @@
     touch-action: manipulation;
     transition: background 0.15s, color 0.15s, scale 0.25s var(--ease);
   }
-  button:hover {
+  select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+  option,
+  optgroup {
+    background: var(--ink);
+    color: var(--text);
+  }
+  label:has(:focus-visible) {
+    outline: 2px solid var(--gold);
+  }
+  button:hover,
+  label:hover {
     background: var(--ink-2);
     color: var(--text);
   }
@@ -129,9 +176,10 @@
       padding: 3px;
       gap: 0;
     }
-    button {
-      padding: 5px 0 3px;
-      min-height: 44px;
+    button,
+    label {
+      padding: 4px 0 2px;
+      min-height: 42px;
       font-size: 0.7rem;
     }
     hr {

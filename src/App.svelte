@@ -3,11 +3,13 @@
   import { fly } from 'svelte/transition';
   import { t } from './lib/i18n.svelte';
   import { router } from './lib/router.svelte';
-  import { toasts } from './lib/toast.svelte';
+  import { scene } from './lib/scene.svelte';
+  import { toast, toasts } from './lib/toast.svelte';
   import { view } from './lib/view.svelte';
   import CameraRail from './ui/CameraRail.svelte';
   import Header from './ui/Header.svelte';
   import Stick from './ui/Stick.svelte';
+  import Welcome from './ui/Welcome.svelte';
   import Box from './pages/Box.svelte';
   import FireworkPage from './pages/Firework.svelte';
   import Home from './pages/Home.svelte';
@@ -19,7 +21,13 @@
   const route = $derived(router.route);
   const hasPanel = $derived(['studio', 'edit', 'box', 'show'].includes(route.page));
 
+  // 還沒選過場景就說明一次。這場秀已經指定城市，或正在觀賞時不打擾
+  const welcome = $derived(!scene.mine && !scene.fixed && !scene.edit && !(route.page === 'user' && view.playing));
+
   $effect(() => void view.start(canvas));
+  $effect(() => {
+    void view.stage?.setPlace(scene.current).then((ok) => ok || toast(t('scene.failed'), true));
+  });
   $effect(() => {
     void route;
     view.immersive = false;
@@ -65,6 +73,7 @@
     </section>
   {/if}
   <CameraRail />
+  {#if view.stage && welcome}<Welcome />{/if}
 </div>
 
 {#if view.mode === 'fly'}<Stick lifted={hasPanel && !view.immersive} />{/if}

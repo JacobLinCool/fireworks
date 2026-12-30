@@ -1,25 +1,38 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { seeded } from './shapes';
+import { cityMaterial, lampMaterial } from '../scenery/material';
+import type { Scenery } from '../scenery';
 import type { Flash } from './timeline';
 
 const HORIZON = new THREE.Color(0x24396b);
 const ZENITH = new THREE.Color(0x070d26);
 
-/** 夜空、遠山、水燈與湖面。山與水霧會被煙火的光照亮。 */
+/** 夜空、水燈、湖面，以及環繞四周的遠山或城市。背景會被煙火的光照亮。 */
 export class Environment {
   readonly object = new THREE.Group();
   private uniforms = {
     uTime: { value: 0 },
     uFlashPos: { value: Array.from({ length: 4 }, () => new THREE.Vector3()) },
     uFlashColor: { value: Array.from({ length: 4 }, () => new THREE.Vector3()) },
-    uHorizon: { value: HORIZON },
-    uZenith: { value: ZENITH },
+    uHorizon: { value: HORIZON.clone() },
+    uZenith: { value: ZENITH.clone() },
+    /** 背景升起的程度，換場景時從 0 到 1 */
+    uRise: { value: 1 },
+    uPixels: { value: 1000 },
   };
   private water: Reflector;
+  private lakeHills = this.hills();
+  private backdrop: THREE.Object3D = this.lakeHills;
+  private next: Scenery | null | undefined;
+  private rise = 1;
+  private horizon = HORIZON;
+  private zenith = ZENITH;
+  private city = cityMaterial(this.uniforms);
+  private lamp = lampMaterial(this.uniforms);
 
   constructor(reflectionSize: number) {
-    this.object.add(this.sky(), this.stars(), this.hills(), this.lanterns());
+    this.object.add(this.sky(), this.stars(), this.lakeHills, this.lanterns());
     this.water = this.lake(reflectionSize);
     this.object.add(this.water);
   }
@@ -109,7 +122,7 @@ export class Environment {
           new THREE.ShaderMaterial({
             side: THREE.DoubleSide,
             uniforms: { ...this.uniforms, uBase: { value: new THREE.Color(base) } },
-            vertexShader: `varying vec3 vPos; void main(){ vPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }`,
+            vertexShader: `varying vec3 vPos; uniform float uRise; void main(){ vPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position.x, position.y * uRise, position.z, 1.); }`,
             fragmentShader: `
               varying vec3 vPos; uniform vec3 uBase, uHorizon; uniform vec3 uFlashPos[4]; uniform vec3 uFlashColor[4];
               void main(){
@@ -215,9 +228,49 @@ export class Environment {
     this.water.getRenderTarget().setSize(size, size);
   }
 
-  update(time: number, flashes: Flash[]) {
+  /** 換成另一座城市，null 是只有遠山的湖邊。舊的背景先沉下去，新的再升起來 */
+  show(scenery: Scenery | null) {
+    this.next = scenery;
+  }
+
+  private swap(scenery: Scenery | null) {
+    this.object.remove(this.backdrop);
+    if (this.backdrop !== this.lakeHills) this.backdrop.children.forEach((c) => (c as THREE.Mesh).geometry.dispose());
+    if (scenery) {
+      const group = new THREE.Group();
+      const mesh = new THREE.Mesh(scenery.mesh, this.city);
+      const lamps = new THREE.Points(scenery.lamps, this.lamp);
+      mesh.frustumCulled = lamps.frustumCulled = false;
+      group.add(mesh, lamps);
+      this.backdrop = group;
+    } else this.backdrop = this.lakeHills;
+    this.object.add(this.backdrop);
+    this.horizon = scenery?.sky?.horizon === undefined ? HORIZON : new THREE.Color(scenery.sky.horizon);
+    this.zenith = scenery?.sky?.zenith === undefined ? ZENITH : new THREE.Color(scenery.sky.zenith);
+  }
+
+  private change(dt: number) {
+    if (this.next !== undefined) {
+      this.rise = Math.max(0, this.rise - dt / 0.5);
+      if (!this.rise) {
+        this.swap(this.next);
+        this.next = undefined;
+      }
+    } else this.rise = Math.min(1, this.rise + dt / 1.6);
+    this.uniforms.uRise.value = 1 - (1 - this.rise) ** 3;
+    const k = 1 - Math.exp(-dt * 2.5);
+    this.uniforms.uHorizon.value.lerp(this.horizon, k);
+    this.uniforms.uZenith.value.lerp(this.zenith, k);
+  }
+
+  /** pixels 是畫面的實際像素高度，用來決定燈光點的大小 */
+  update(time: number, dt: number, pixels: number, flashes: Flash[]) {
+    this.change(dt);
     this.uniforms.uTime.value = time;
-    (this.water.material as THREE.ShaderMaterial).uniforms.uTime!.value = time;
+    this.uniforms.uPixels.value = pixels;
+    const water = (this.water.material as THREE.ShaderMaterial).uniforms;
+    water.uTime!.value = time;
+    water.uHorizon!.value = this.uniforms.uHorizon.value;
     flashes.forEach((f, i) => {
       this.uniforms.uFlashPos.value[i]!.copy(f.position);
       this.uniforms.uFlashColor.value[i]!.set(f.color.r, f.color.g, f.color.b);

@@ -9,6 +9,7 @@
 - **Make.** Adjust shape, color, trails, glitter and more while the firework burns in front of you, or draw a picture and watch it open in the sky.
 - **Collect.** Every firework has its own link. Open one from a friend and keep it.
 - **Put on a show.** Tap the sky to launch, and each shot lands on a timeline you can edit. Or let the game arrange a show for you.
+- **Light up a real skyline.** Set your show against the night view of a city, or let your rough location pick the nearest one. The location is matched in the browser and never uploaded.
 - **Watch your way.** Orbit from the shore, let the camera glide on its own, or fly straight through the sparks. Slow time down or pause it.
 - **Work with your AI assistant.** Export a firework as JSON. The file explains how to edit itself, so any assistant can change it and you can import the result.
 
@@ -41,8 +42,9 @@ pnpm dev             # http://localhost:5173
 | Command | What it does |
 | --- | --- |
 | `pnpm check` | Check types |
-| `pnpm test` | Test the API in the Workers runtime, the file format and the translations |
+| `pnpm test` | Test the API in the Workers runtime, the file format, the city backdrops and the translations |
 | `pnpm run deploy` | Check, test, build, apply database changes and deploy |
+| `node scripts/publish-show.mjs <name>` | Publish an official show from `shows/` to the local database; add `--remote` for production |
 | `pnpm font` | Rebuild the heading font after changing headings (needs [uv](https://docs.astral.sh/uv/)) |
 
 ## How it works
@@ -50,6 +52,8 @@ pnpm dev             # http://localhost:5173
 ```
 src/engine/   3D engine (three.js), independent of the UI framework
 src/pages/    Pages (Svelte)
+src/scenery/  City backdrops
+shows/        Official shows, owned by users nobody can sign in as
 src/lib/      State, sign-in, API client, presets
 src/locales/  Translations
 shared/       Data formats and validation used by both client and server
@@ -75,7 +79,13 @@ Responses with personal data must stay `no-store`, because the cache key does no
 
 The position of every star is a function of time, computed on the GPU, with no simulation state to keep. The timeline can therefore jump, pause and slow down freely, and the CPU has little to do in each frame. Rendering quality drops automatically when the frame rate does.
 
-The automatic camera (`director.ts`) is one continuous, slow shot without cuts. It looks a few seconds ahead on the timeline, works out how far back it must be to hold both the water and every complete burst, and moves there in advance.
+The automatic camera (`director.ts`) flies like a drone filming real fireworks: close to the height of the bursts, some distance away, in one continuous shot along a slow arc. Because the whole show is known in advance, it plans the next stretch at once (`path.ts`), solving for the smoothest path that still keeps every complete burst in view, and joins a new plan to the old one without a jolt.
+
+Sound (`audio.ts`, `synth.ts`) is synthesized in the browser and placed in 3D space, so headphones reveal where each burst is. It arrives late, softer and duller with distance, reflects off the water, and echoes from the hills or the skyline. The burst was tuned against measurements of real recordings; no recordings are included.
+
+### City backdrops
+
+Each city is one small file in `src/scenery/cities`, downloaded only when it is chosen. The file describes the skyline with simple shapes and lights (`kit.ts`), and the whole city is then merged and drawn at once. To add a city, put its coordinates in `shared/places.ts`, write its file, and name it in every language. The tests build every city and check that nothing stands in the camera's way.
 
 ### Firework files
 

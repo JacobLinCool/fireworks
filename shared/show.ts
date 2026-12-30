@@ -1,3 +1,4 @@
+import { isPlace, type PlaceId } from './places';
 import { LIMITS } from './recipe';
 
 /** [發射時間 ms, ids 的索引, x 公尺, z 公尺]。用陣列而不是物件，300 發也只有幾 KB。 */
@@ -17,6 +18,8 @@ export interface Show {
   cues: Cue[];
   /** 作者指定的開場視角 */
   camera?: Camera;
+  /** 作者選的城市背景。沒有就是湖邊 */
+  place?: PlaceId;
 }
 
 export const ID_PATTERN = /^[1-9A-HJ-NP-Za-km-z]{12}$/;
@@ -64,6 +67,7 @@ export function parseShow(v: unknown, cleanName: (v: unknown) => string): Show |
         fov: clampNum(c.fov, 25, 100),
       };
     }
+    if (isPlace(s.place)) show.place = s.place;
     return show;
   } catch {
     return null;

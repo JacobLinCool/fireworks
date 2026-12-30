@@ -3,12 +3,15 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import type { PlaceId } from '../../shared/places';
 import { LIMITS } from '../../shared/recipe';
+import { loadCity } from '../scenery';
 import { Sound } from './audio';
 import { CameraRig } from './camera';
 import { Environment } from './environment';
 import { setPixelScale } from './shell';
 import { Timeline } from './timeline';
+import { riseTime } from './timing';
 
 /** 由高到低的畫質級距：像素比上限、倒影解析度 */
 const QUALITY = [
@@ -53,8 +56,8 @@ export class Stage {
     this.timeline = new Timeline(root);
     this.rig = new CameraRig(this.camera, this.timeline);
     this.timeline.onEvent = (kind, at, recipe, layer) => {
-      if (kind === 'launch') this.sound.launch(at, this.camera, this.timeline.rate);
-      else this.sound.burst(at, this.camera, recipe.layers[layer]!, this.timeline.rate);
+      if (kind === 'launch') this.sound.launch(at, recipe.height, riseTime(recipe), this.timeline.rate);
+      else this.sound.burst(at, recipe, layer, this.timeline.rate);
     };
 
     this.composer = new EffectComposer(
@@ -69,6 +72,27 @@ export class Stage {
     this.listen();
     this.resize();
     this.renderer.setAnimationLoop(this.frame);
+  }
+
+  private place: PlaceId = 'lake';
+
+  /** 換背景。下載失敗會維持原本的場景，並回傳 false */
+  async setPlace(place: PlaceId): Promise<boolean> {
+    if (place === this.place) return true;
+    const before = this.place;
+    this.place = place;
+    try {
+      const scenery = place === 'lake' ? null : await loadCity(place);
+      // 下載期間可能又選了別的
+      if (this.place !== place) return true;
+      this.environment.show(scenery);
+      this.sound.echo = scenery?.echo ?? 'mountains';
+      return true;
+    } catch (e) {
+      console.error(e);
+      if (this.place === place) this.place = before;
+      return false;
+    }
   }
 
   private resize = () => {
@@ -110,9 +134,10 @@ export class Stage {
     this.rig.applyInset(innerWidth, innerHeight);
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
+    this.sound.update(this.camera, dt);
     const pixels = innerHeight * this.renderer.getPixelRatio();
     setPixelScale(Math.tan((this.camera.fov * Math.PI) / 360) / pixels);
-    this.environment.update(this.clock, this.timeline.flashes);
+    this.environment.update(this.clock, dt, pixels, this.timeline.flashes);
     this.composer.render(dt);
     this.onFrame?.();
   };

@@ -8,11 +8,13 @@
   import Wand from '@lucide/svelte/icons/wand-sparkles';
   import { untrack } from 'svelte';
   import { LIMITS, type Recipe } from '../../shared/recipe';
+  import type { PlaceId } from '../../shared/places';
   import type { Camera as SavedCamera, Show } from '../../shared/show';
   import type { Launch } from '../engine/timeline';
   import { game } from '../lib/game.svelte';
   import { t } from '../lib/i18n.svelte';
   import { compose } from '../lib/presets';
+  import { scene } from '../lib/scene.svelte';
   import { share } from '../lib/share';
   import { toast } from '../lib/toast.svelte';
   import { view } from '../lib/view.svelte';
@@ -28,6 +30,7 @@
   let title = $state('');
   let shots = $state.raw<Shot[]>([]);
   let camera = $state.raw<SavedCamera | undefined>();
+  let city = $state<PlaceId | undefined>();
   let history = $state.raw<Shot[][]>([]);
   let hand = $state<string | null>(null);
   let selected = $state.raw<Shot | null>(null);
@@ -45,6 +48,8 @@
     const show = game.me?.show;
     if (opened || !game.me) return;
     opened = true;
+    // 新的秀先用作者自己的場景；以前存的秀沒有場景，觀眾看到的是湖邊
+    city = show ? (show.place ?? 'lake') : scene.current;
     if (!show) return;
     title = show.title;
     camera = show.camera;
@@ -73,6 +78,24 @@
   });
   $effect(() => {
     view.stage?.timeline.set(shots.flatMap((s) => (lookup.has(s.id) ? [toLaunch(s, lookup.get(s.id)!.recipe)] : [])));
+  });
+
+  // 編排時，右側的「場景」用來設定這場秀的城市
+  $effect(() => {
+    scene.fixed = city;
+  });
+  const editing = $derived(!!game.me);
+  $effect(() => {
+    // 只看有沒有登入：儲存時 game.me 會更新，不能因此把場景清掉
+    if (!editing) return;
+    scene.edit = (p) => {
+      city = p;
+      dirty = true;
+    };
+    return () => {
+      scene.edit = null;
+      scene.fixed = undefined;
+    };
   });
 
   function commit(next: Shot[]) {
@@ -224,6 +247,7 @@
       ids,
       cues: shots.map((s) => [s.t, ids.indexOf(s.id), s.x, s.z]),
       ...(camera ? { camera } : {}),
+      ...(city ? { place: city } : {}),
     };
     saving = true;
     const ok = await game.saveShow(show);

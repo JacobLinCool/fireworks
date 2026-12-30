@@ -114,7 +114,7 @@ export class Timeline {
 
   /** 正在燃燒，以及未來幾秒內會綻放的煙火，給自動運鏡決定構圖 */
   upcoming(seconds: number): Burst[] {
-    const until = this.time + seconds * this.rate;
+    const until = this.time + seconds;
     const span = this.loop ? this.loop.to - this.loop.from : 0;
     const out: Burst[] = [];
     for (const l of this.launches) {

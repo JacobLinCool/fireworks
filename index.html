@@ -14,15 +14,22 @@
     <meta property="og:image" content="https://fireworks.jacob.workers.dev/og.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <script>
-      // 剛好在部署時開啟，可能要到已經換掉的檔案：稍等後重新整理，15 秒內最多一次
+      // 剛好在部署時開啟，可能要到還沒送達的檔案：隔一段時間重新整理，越等越久，最多四次
       (function () {
+        var key = 'fireworks:retry';
+        var waiting = false;
         function retry() {
-          var last = Number(sessionStorage.getItem('fireworks:retry') || 0);
-          if (Date.now() - last < 15000) return;
-          sessionStorage.setItem('fireworks:retry', String(Date.now()));
-          setTimeout(function () { location.reload(); }, 1200);
+          if (waiting) return;
+          var past = (sessionStorage.getItem(key) || '0,0').split(',');
+          var tries = Date.now() - past[1] < 60000 ? Number(past[0]) : 0;
+          if (tries >= 4) return;
+          waiting = true;
+          setTimeout(function () {
+            sessionStorage.setItem(key, tries + 1 + ',' + Date.now());
+            location.reload();
+          }, 1200 * Math.pow(2.2, tries));
         }
-        addEventListener('vite:preloadError', retry);
+        addEventListener('vite:preloadError', function () { if (!window.quietLoad) retry(); });
         addEventListener('error', function (e) { if (e.target && /^(SCRIPT|LINK)$/.test(e.target.tagName)) retry(); }, true);
       })();
     </script>

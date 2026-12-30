@@ -5,17 +5,19 @@
   import Tune from '@lucide/svelte/icons/sliders-horizontal';
   import Expand from '@lucide/svelte/icons/maximize';
   import type { CameraMode } from '../engine/camera';
+  import { t } from '../lib/i18n.svelte';
   import { view } from '../lib/view.svelte';
+  import type { Key } from '../locales';
   import Slider from './Slider.svelte';
 
   const touch = matchMedia('(pointer: coarse)').matches;
-  const modes: { id: CameraMode; text: string; icon: typeof Bird; hint: string }[] = [
-    { id: 'shore', text: '岸邊', icon: Shore, hint: touch ? '拖曳環繞，雙指縮放' : '拖曳環繞，滾輪拉近' },
-    { id: 'fly', text: '飛行', icon: Bird, hint: touch ? '左下搖桿移動，拖曳畫面轉向' : 'W A S D 移動，拖曳轉向，E／Q 升降，Shift 加速' },
-    { id: 'film', text: '運鏡', icon: Film, hint: '鏡頭緩緩移動，自動把整場煙火留在畫面裡' },
-  ];
+  const modes = [
+    { id: 'shore', icon: Shore, hint: touch ? 'cam.shore.touch' : 'cam.shore.mouse' },
+    { id: 'fly', icon: Bird, hint: touch ? 'cam.fly.touch' : 'cam.fly.mouse' },
+    { id: 'film', icon: Film, hint: 'cam.film.hint' },
+  ] as const satisfies { id: CameraMode; icon: typeof Bird; hint: Key }[];
   let open = $state(false);
-  let hint = $state('');
+  let hint = $state<Key | ''>('');
   let timer = 0;
 
   function pick(m: (typeof modes)[number]) {
@@ -26,33 +28,33 @@
   }
 </script>
 
-<div class="rail" role="group" aria-label="鏡頭">
+<div class="rail" role="group" aria-label={t('cam')}>
   {#each modes as m (m.id)}
-    <button aria-pressed={view.mode === m.id} onclick={() => pick(m)}><m.icon size={20} />{m.text}</button>
+    <button aria-pressed={view.mode === m.id} onclick={() => pick(m)}><m.icon size={20} />{t(`cam.${m.id}`)}</button>
   {/each}
   <hr />
-  <button aria-expanded={open} onclick={() => (open = !open)}><Tune size={20} />調整</button>
-  <button onclick={() => (view.immersive = true)}><Expand size={20} />全景</button>
+  <button aria-expanded={open} onclick={() => (open = !open)}><Tune size={20} />{t('cam.tune')}</button>
+  <button onclick={() => (view.immersive = true)}><Expand size={20} />{t('cam.wide')}</button>
 
   {#if open}
     <div class="pop">
-      <Slider label="視野" range={[25, 100, 1]} unit="°" bind:value={() => view.fov, (v) => view.stage && (view.stage.rig.fov = v)} />
+      <Slider label={t('cam.fov')} range={[25, 100, 1]} unit="°" bind:value={() => view.fov, (v) => view.stage && (view.stage.rig.fov = v)} />
       <Slider
-        label="時間流速"
+        label={t('cam.speed')}
         range={[0.1, 1.5, 0.05]}
         format={(v) => `${Math.round(v * 100)}%`}
         bind:value={() => view.rate, (v) => view.stage && (view.stage.timeline.rate = v)}
       />
       <Slider
-        label="音量"
+        label={t('cam.volume')}
         range={[0, 1, 0.05]}
-        format={(v) => (v ? `${Math.round(v * 100)}%` : '靜音')}
+        format={(v) => (v ? `${Math.round(v * 100)}%` : t('cam.muted'))}
         bind:value={() => view.volume, (v) => view.setVolume(v)}
       />
     </div>
   {/if}
 </div>
-{#if hint}<p class="hint on-sky" role="status">{hint}</p>{/if}
+{#if hint}<p class="hint on-sky" role="status">{t(hint)}</p>{/if}
 
 <style>
   .rail {

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { LIMITS } from '../../shared/recipe';
+  import { t } from '../lib/i18n.svelte';
 
   let { points = $bindable() }: { points: number[] } = $props();
   let strokes = $state.raw<[number, number][][]>([]);
@@ -63,12 +64,12 @@
 </script>
 
 <div>
-  <svg viewBox="0 0 100 100" role="img" aria-label="手繪煙火圖案的畫板" onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up}>
+  <svg viewBox="0 0 100 100" role="img" aria-label={t('draw.label')} onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up}>
     {#each strokes as s}<polyline points={s.map((p) => p.join()).join(' ')} />{/each}
     {#each dots as [x, y]}<circle cx={x} cy={y} r="1.5" />{/each}
   </svg>
-  <p class="soft">在這裡畫出圖案，煙火就會照著綻放。</p>
-  <button class="btn quiet" type="button" onclick={() => (strokes = [])} disabled={!strokes.length}>重畫</button>
+  <p class="soft">{t('draw.text')}</p>
+  <button class="btn quiet" type="button" onclick={() => (strokes = [])} disabled={!strokes.length}>{t('draw.clear')}</button>
 </div>
 
 <style>

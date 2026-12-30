@@ -6,48 +6,48 @@ import type { Cue } from '../../shared/show';
 
 /** 煙火的顏色來自金屬鹽的焰色 */
 export const SALTS = [
-  { name: '鍶紅', hex: 0xff2a1f },
-  { name: '鈣橙', hex: 0xff7a1c },
-  { name: '鈉黃', hex: 0xffc21f },
-  { name: '炭金', hex: 0xe8963c },
-  { name: '鋇綠', hex: 0x2fe06a },
-  { name: '銅青', hex: 0x1fc7d9 },
-  { name: '銅藍', hex: 0x2f62ff },
-  { name: '鉀紫', hex: 0xa044ff },
-  { name: '鋰桃', hex: 0xff4d8d },
-  { name: '鎂白', hex: 0xf2f4ff },
+  { id: 'strontium', hex: 0xff2a1f },
+  { id: 'calcium', hex: 0xff7a1c },
+  { id: 'sodium', hex: 0xffc21f },
+  { id: 'charcoal', hex: 0xe8963c },
+  { id: 'barium', hex: 0x2fe06a },
+  { id: 'cyan', hex: 0x1fc7d9 },
+  { id: 'copper', hex: 0x2f62ff },
+  { id: 'potassium', hex: 0xa044ff },
+  { id: 'lithium', hex: 0xff4d8d },
+  { id: 'magnesium', hex: 0xf2f4ff },
 ] as const;
-const C = Object.fromEntries(SALTS.map((s) => [s.name, s.hex])) as Record<(typeof SALTS)[number]['name'], number>;
+const C = Object.fromEntries(SALTS.map((s) => [s.id, s.hex])) as Record<(typeof SALTS)[number]['id'], number>;
 
 export const layer = (over: Partial<Layer> = {}): Layer => ({
   shape: 'sphere', count: 160, radius: 45, life: 2, fall: 0.5, trail: 0.35, size: 1,
-  glitter: 0, strobe: 0, split: false, delay: 0, tilt: 0, colors: [C.鍶紅, C.鈉黃], ...over,
+  glitter: 0, strobe: 0, split: false, delay: 0, tilt: 0, colors: [C.strontium, C.sodium], ...over,
 });
-const recipe = (height: number, ...layers: Layer[]): Recipe => ({ v: 1, height, tail: C.炭金, layers });
+const recipe = (height: number, ...layers: Layer[]): Recipe => ({ v: 1, height, tail: C.charcoal, layers });
 
-export const PRESETS: { name: string; recipe: Recipe }[] = [
-  { name: '紅牡丹', recipe: recipe(130,
-    layer({ count: 220, radius: 52, colors: [C.鍶紅, C.鋰桃] }),
-    layer({ count: 60, radius: 22, trail: 0.15, colors: [C.鈉黃, C.鎂白] })) },
-  { name: '金柳', recipe: recipe(165,
-    layer({ count: 150, radius: 58, life: 4.4, fall: 0.85, trail: 1.3, size: 0.8, glitter: 0.35, colors: [C.鈉黃, C.炭金] })) },
-  { name: '土星', recipe: recipe(135,
-    layer({ count: 140, radius: 24, trail: 0.1, colors: [C.銅藍, C.銅青] }),
-    layer({ shape: 'ring', count: 90, radius: 56, tilt: 24, trail: 0.45, colors: [C.鎂白, C.鉀紫] })) },
-  { name: '椰子樹', recipe: recipe(120,
-    layer({ shape: 'fountain', count: 26, radius: 62, life: 2.6, fall: 0.9, trail: 1.1, size: 2.1, glitter: 0.8, colors: [C.鈉黃, C.炭金] })) },
-  { name: '心動', recipe: recipe(125,
-    layer({ shape: 'heart', count: 110, radius: 46, trail: 0.1, fall: 0.25, size: 1.3, colors: [C.鋰桃, C.鍶紅] }),
-    layer({ shape: 'heart', count: 60, radius: 26, trail: 0.1, fall: 0.25, delay: 0.25, colors: [C.鎂白, C.鋰桃] })) },
-  { name: '千輪菊', recipe: recipe(155,
-    layer({ count: 210, radius: 50, life: 2.7, trail: 0.3, split: true, colors: [C.鈣橙, C.銅青] })) },
-  { name: '銀河', recipe: recipe(145,
-    layer({ shape: 'spiral', count: 230, radius: 62, tilt: 68, life: 2.8, trail: 0.4, fall: 0.2, colors: [C.鎂白, C.銅藍] }),
-    layer({ count: 50, radius: 14, trail: 0.1, colors: [C.鈉黃, C.鈣橙] })) },
-  { name: '滿天星', recipe: recipe(150,
-    layer({ count: 190, radius: 55, life: 3.4, fall: 0.35, trail: 0.05, strobe: 1, size: 1.1, colors: [C.鋇綠, C.鎂白] }),
-    layer({ count: 80, radius: 30, life: 1.4, colors: [C.鋇綠, C.鈉黃] })) },
-];
+export const PRESETS = [
+  { id: 'peony', recipe: recipe(130,
+    layer({ count: 220, radius: 52, colors: [C.strontium, C.lithium] }),
+    layer({ count: 60, radius: 22, trail: 0.15, colors: [C.sodium, C.magnesium] })) },
+  { id: 'willow', recipe: recipe(165,
+    layer({ count: 150, radius: 58, life: 4.4, fall: 0.85, trail: 1.3, size: 0.8, glitter: 0.35, colors: [C.sodium, C.charcoal] })) },
+  { id: 'saturn', recipe: recipe(135,
+    layer({ count: 140, radius: 24, trail: 0.1, colors: [C.copper, C.cyan] }),
+    layer({ shape: 'ring', count: 90, radius: 56, tilt: 24, trail: 0.45, colors: [C.magnesium, C.potassium] })) },
+  { id: 'palm', recipe: recipe(120,
+    layer({ shape: 'fountain', count: 26, radius: 62, life: 2.6, fall: 0.9, trail: 1.1, size: 2.1, glitter: 0.8, colors: [C.sodium, C.charcoal] })) },
+  { id: 'heart', recipe: recipe(125,
+    layer({ shape: 'heart', count: 110, radius: 46, trail: 0.1, fall: 0.25, size: 1.3, colors: [C.lithium, C.strontium] }),
+    layer({ shape: 'heart', count: 60, radius: 26, trail: 0.1, fall: 0.25, delay: 0.25, colors: [C.magnesium, C.lithium] })) },
+  { id: 'crossette', recipe: recipe(155,
+    layer({ count: 210, radius: 50, life: 2.7, trail: 0.3, split: true, colors: [C.calcium, C.cyan] })) },
+  { id: 'galaxy', recipe: recipe(145,
+    layer({ shape: 'spiral', count: 230, radius: 62, tilt: 68, life: 2.8, trail: 0.4, fall: 0.2, colors: [C.magnesium, C.copper] }),
+    layer({ count: 50, radius: 14, trail: 0.1, colors: [C.sodium, C.calcium] })) },
+  { id: 'strobe', recipe: recipe(150,
+    layer({ count: 190, radius: 55, life: 3.4, fall: 0.35, trail: 0.05, strobe: 1, size: 1.1, colors: [C.barium, C.magnesium] }),
+    layer({ count: 80, radius: 30, life: 1.4, colors: [C.barium, C.sodium] })) },
+] as const;
 
 export function randomRecipe(): Recipe {
   const pick = <T>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]!;

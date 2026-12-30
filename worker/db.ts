@@ -51,7 +51,7 @@ export async function getMe(db: D1Database, me: { id: string; uid: string }): Pr
     // 第一次登入。公開名稱用代號，不會自動露出 Google 帳號的本名
     await db
       .prepare('INSERT INTO users (id, uid, name, created_at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT DO NOTHING')
-      .bind(me.id, me.uid, `煙火師 ${me.id.slice(0, 4)}`, Date.now())
+      .bind(me.id, me.uid, `Pyro ${me.id.slice(0, 4)}`, Date.now())
       .run();
     [user, own, claimed] = await load();
   }

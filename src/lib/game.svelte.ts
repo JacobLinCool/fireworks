@@ -2,6 +2,7 @@ import type { Firework, Me } from '../../shared/api';
 import type { Recipe } from '../../shared/recipe';
 import type { Show } from '../../shared/show';
 import { api, ApiError, explain, useToken } from './api';
+import { i18n, t } from './i18n.svelte';
 import { toast } from './toast.svelte';
 
 const CACHE = 'fireworks:me';
@@ -70,7 +71,7 @@ class Game {
     } catch (e) {
       if (!this.me) this.status = 'out';
       this.settle(false);
-      toast(explain(e), true);
+      toast(t(explain(e)), true);
     }
   }
 
@@ -101,14 +102,14 @@ class Game {
     const loaded = new Promise<boolean>((resolve) => this.waiting.push(resolve));
     try {
       const fb = await this.sdk();
-      await fb.login();
+      await fb.login(i18n.language);
       return await loaded;
     } catch (e) {
       this.waiting = [];
       const code = (e as { code?: string }).code ?? '';
-      if (code === 'auth/popup-blocked') toast('瀏覽器擋住了登入視窗，請允許彈出視窗後再按一次', true);
-      else if (code === 'auth/unauthorized-domain') toast('這個網址還沒加入 Firebase 的授權網域', true);
-      else if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') toast('登入沒有成功，請再試一次', true);
+      if (code === 'auth/popup-blocked') toast(t('err.popup'), true);
+      else if (code === 'auth/unauthorized-domain') toast(t('err.domain'), true);
+      else if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') toast(t('err.login'), true);
       return false;
     } finally {
       this.signingIn = false;
@@ -133,7 +134,7 @@ class Game {
       // 期間可能有其他操作，重新讀取比還原舊快照安全
       if (e instanceof ApiError && e.code !== 'offline') await this.load();
       else this.write(before);
-      toast(explain(e), true);
+      toast(t(explain(e)), true);
       return false;
     }
   }
@@ -154,7 +155,7 @@ class Game {
       if (this.me) this.write({ ...this.me, fireworks: [...this.me.fireworks, f] });
       return f;
     } catch (e) {
-      toast(explain(e), true);
+      toast(t(explain(e)), true);
       return null;
     }
   }

@@ -1,3 +1,4 @@
+import { t } from './i18n.svelte';
 import { toast } from './toast.svelte';
 
 export async function share(path: string, title: string) {
@@ -12,8 +13,8 @@ export async function share(path: string, title: string) {
   }
   try {
     await navigator.clipboard.writeText(url);
-    toast('連結已複製，貼給朋友吧');
+    toast(t('share.copied'));
   } catch {
-    prompt('複製這個連結', url);
+    prompt(t('share.manual'), url);
   }
 }

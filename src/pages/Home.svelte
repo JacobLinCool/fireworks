@@ -1,5 +1,6 @@
 <script lang="ts">
   import { game } from '../lib/game.svelte';
+  import { t } from '../lib/i18n.svelte';
   import { compose, PRESETS, toLaunches } from '../lib/presets';
   import { view } from '../lib/view.svelte';
 
@@ -23,11 +24,11 @@
 </script>
 
 <main>
-  <h1 class="on-sky">今晚的夜空<br />由你點亮</h1>
-  <p class="on-sky">調一顆自己的煙火，編一場秀，再邀朋友飛進花火裡。點一下夜空就能先放一發。</p>
+  <h1 class="on-sky">{t('h.home')}</h1>
+  <p class="on-sky">{t('home.text')}</p>
   <div>
-    <a class="btn main big" href="/studio">做一顆煙火</a>
-    {#if game.me}<a class="btn big" href="/user/{game.me.id}">看我的煙火秀</a>{/if}
+    <a class="btn main big" href="/studio">{t('home.make')}</a>
+    {#if game.me}<a class="btn big" href="/user/{game.me.id}">{t('home.show')}</a>{/if}
   </div>
 </main>
 
@@ -37,7 +38,7 @@
     right: 20px;
     left: clamp(20px, 4vw, 64px);
     bottom: clamp(28px, 6vh, 64px);
-    max-width: 560px;
+    max-width: 900px;
   }
   main,
   h1,
@@ -45,11 +46,12 @@
     pointer-events: none !important;
   }
   h1 {
-    font-size: clamp(2.6rem, 6.4vw, 5.2rem);
+    font-size: clamp(2.5rem, 6vw, 5rem);
     line-height: 1.08;
+    white-space: pre-line;
   }
   p {
-    max-width: 25em;
+    max-width: 29em;
     margin: 16px 0 22px;
     font-size: 1.05rem;
   }

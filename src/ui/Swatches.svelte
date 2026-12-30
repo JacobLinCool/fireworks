@@ -1,17 +1,18 @@
 <script lang="ts">
   import { SALTS } from '../lib/presets';
+  import { t } from '../lib/i18n.svelte';
   let { label, value = $bindable() }: { label: string; value: number } = $props();
   const css = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
-  const current = $derived(SALTS.find((s) => s.hex === value)?.name ?? '自訂');
+  const current = $derived(t(`salt.${SALTS.find((s) => s.hex === value)?.id ?? 'custom'}`));
 </script>
 
 <fieldset>
   <legend>{label}<span>{current}</span></legend>
   <div>
     {#each SALTS as s (s.hex)}
-      <button type="button" style:background={css(s.hex)} aria-label={s.name} title={s.name} aria-pressed={value === s.hex} onclick={() => (value = s.hex)}></button>
+      <button type="button" style:background={css(s.hex)} aria-label={t(`salt.${s.id}`)} title={t(`salt.${s.id}`)} aria-pressed={value === s.hex} onclick={() => (value = s.hex)}></button>
     {/each}
-    <input type="color" aria-label="{label}自訂顏色" title="自訂顏色" bind:value={() => css(value), (v) => (value = parseInt(v.slice(1), 16))} />
+    <input type="color" aria-label="{label}: {t('salt.custom')}" title={t('salt.custom')} bind:value={() => css(value), (v) => (value = parseInt(v.slice(1), 16))} />
   </div>
 </fieldset>
 

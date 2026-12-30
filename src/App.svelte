@@ -1,6 +1,7 @@
 <script lang="ts">
   import Shrink from '@lucide/svelte/icons/minimize';
   import { fly } from 'svelte/transition';
+  import { t } from './lib/i18n.svelte';
   import { router } from './lib/router.svelte';
   import { toasts } from './lib/toast.svelte';
   import { view } from './lib/view.svelte';
@@ -31,10 +32,10 @@
 
 <svelte:window {onkeydown} />
 
-<canvas bind:this={canvas} class={{ ready: view.stage }} aria-label="煙火夜空"></canvas>
+<canvas bind:this={canvas} class={{ ready: view.stage }} aria-label={t('sky')}></canvas>
 
 {#if view.failed}
-  <p class="failed" role="alert">這個瀏覽器無法顯示 3D 畫面。請開啟硬體加速，或換一個支援 WebGL 2 的瀏覽器。</p>
+  <p class="failed" role="alert">{t('webgl')}</p>
 {/if}
 
 <!-- 用 visibility 隱藏而不卸載，回來時編輯狀態還在 -->
@@ -57,9 +58,9 @@
   {:else}
     <section class="panel missing">
       <div class="scroll">
-        <h1>這裡沒有煙火</h1>
-        <p class="soft">網址可能打錯了。</p>
-        <a class="btn main" href="/">回到湖邊</a>
+        <h1>{t('h.missing')}</h1>
+        <p class="soft">{t('missing.text')}</p>
+        <a class="btn main" href="/">{t('back')}</a>
       </div>
     </section>
   {/if}
@@ -68,7 +69,7 @@
 
 {#if view.mode === 'fly'}<Stick lifted={hasPanel && !view.immersive} />{/if}
 {#if view.immersive}
-  <button class="btn back" onclick={() => (view.immersive = false)} aria-label="顯示介面"><Shrink size={20} /></button>
+  <button class="btn back" onclick={() => (view.immersive = false)} aria-label={t('cam.unwide')}><Shrink size={20} /></button>
 {/if}
 
 <div class="toasts" role="status">

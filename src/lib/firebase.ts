@@ -21,9 +21,11 @@ const auth = initializeAuth(
   }),
   { persistence: [indexedDBLocalPersistence, browserLocalPersistence], popupRedirectResolver: browserPopupRedirectResolver },
 );
-auth.languageCode = 'zh-TW';
 
 export const watch = (f: (user: User | null) => void) => onAuthStateChanged(auth, f);
 export const token = async () => (await auth.currentUser?.getIdToken()) ?? null;
-export const login = () => signInWithPopup(auth, new GoogleAuthProvider());
+export function login(language: string) {
+  auth.languageCode = language;
+  return signInWithPopup(auth, new GoogleAuthProvider());
+}
 export const logout = () => signOut(auth);

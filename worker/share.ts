@@ -20,7 +20,7 @@ export async function sharePage(request: Request, assets: Fetcher, info: { title
   const res = new Response(page.body, { status: info ? 200 : 404, headers });
   if (!info) return res;
   return new HTMLRewriter()
-    .on('title', { element: (el) => void el.setInnerContent(`${info.title}｜放煙火`) })
+    .on('title', { element: (el) => void el.setInnerContent(`${info.title} · Fireworks`) })
     .on(
       'meta',
       new Meta({

@@ -15,12 +15,32 @@
   --red: #d63a25;
   --red-hot: #e84a33;
   --gold: #ffc24a;
-  --display: 'Dela Subset', 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+  --sans: system-ui, sans-serif;
+  --display: 'Dela Subset', var(--sans);
+  --display-weight: 400;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --panel: 392px;
   --head: 60px;
   color-scheme: dark;
   accent-color: var(--gold);
+}
+
+/* 漢字的寫法依語言不同，要指定對應的字型。標題字型沒有簡體字與韓文，改用系統粗體 */
+:lang(zh-TW) {
+  --sans: system-ui, 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+}
+:lang(zh-CN) {
+  --sans: system-ui, 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+  --display: 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+  --display-weight: 900;
+}
+:lang(ja) {
+  --sans: system-ui, 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic', sans-serif;
+}
+:lang(ko) {
+  --sans: system-ui, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  --display: var(--sans);
+  --display-weight: 900;
 }
 
 *,
@@ -38,7 +58,7 @@ body {
 }
 body {
   color: var(--text);
-  font: 400 15px/1.55 system-ui, 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+  font: 400 15px/1.55 var(--sans);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
@@ -63,7 +83,7 @@ p {
 h1,
 h2 {
   font-family: var(--display);
-  font-weight: 400;
+  font-weight: var(--display-weight);
   line-height: 1.2;
   text-wrap: balance;
 }

@@ -4,9 +4,10 @@
   import Plus from '@lucide/svelte/icons/plus';
   import Trash from '@lucide/svelte/icons/trash-2';
   import { untrack } from 'svelte';
-  import { cleanName, HEIGHT_RANGE, LIMITS, parseRecipe, RANGES, type Layer, type Recipe, type Shape } from '../../shared/recipe';
+  import { cleanName, HEIGHT_RANGE, LIMITS, parseRecipe, RANGES, SHAPES, type Layer, type Recipe, type Shape } from '../../shared/recipe';
   import { duration, riseTime } from '../engine/timing';
   import { game } from '../lib/game.svelte';
+  import { t } from '../lib/i18n.svelte';
   import { layer, PRESETS, randomRecipe } from '../lib/presets';
   import { router } from '../lib/router.svelte';
   import { toast } from '../lib/toast.svelte';
@@ -19,9 +20,6 @@
 
   let { id }: { id?: string } = $props();
   const DRAFT = 'fireworks:draft';
-  const SHAPE_NAMES: Record<Shape, string> = {
-    sphere: '圓球', ring: '圓環', saturn: '土星', heart: '愛心', star: '星形', spiral: '漩渦', fountain: '噴泉', draw: '手繪',
-  };
   const SMILE = [30, 36, 34, 32, 38, 36, 62, 36, 66, 32, 70, 36, 24, 58, 29, 67, 36, 74, 45, 78, 55, 78, 64, 74, 71, 67, 76, 58];
 
   function initial(): { name: string; recipe: Recipe } {
@@ -121,7 +119,7 @@
   async function save() {
     const clean = cleanName(name);
     if (!clean) {
-      toast('先幫煙火取個名字', true);
+      toast(t('studio.needName'), true);
       document.getElementById('firework-name')?.focus();
       return;
     }
@@ -131,7 +129,7 @@
       const data = $state.snapshot(recipe) as Recipe;
       if (id) {
         if (await game.update(id, clean, data)) {
-          toast('已更新');
+          toast(t('studio.updated'));
           router.go(`/firework/${id}`);
         }
         return;
@@ -139,7 +137,7 @@
       const made = await game.create(clean, data);
       if (made) {
         localStorage.removeItem(DRAFT);
-        toast(`「${made.name}」完成了`);
+        toast(t('studio.made', { name: made.name }));
         router.go(`/firework/${made.id}`);
       }
     } finally {
@@ -153,43 +151,43 @@
 <section class="panel">
   {#if missing}
     <div class="scroll stack">
-      <h1>這不是你的煙火</h1>
-      <p class="soft">只有作者本人登入後才能修改。</p>
-      <a class="btn main" href="/studio">做一顆新的</a>
+      <h1>{t('h.notYours')}</h1>
+      <p class="soft">{t('studio.notYours')}</p>
+      <a class="btn main" href="/studio">{t('studio.makeNew')}</a>
     </div>
   {:else}
     <div class="scroll stack">
       <div class="name">
-        <input id="firework-name" class="field" placeholder="幫煙火取個名字" aria-label="煙火名稱" maxlength={LIMITS.nameLength} bind:value={name} />
-        <button class="btn" onclick={() => load(randomRecipe())} title="隨機調一顆"><Dice size={20} />隨機</button>
-        <button class="btn file" onclick={() => (filing = !filing)} aria-expanded={filing} aria-label="匯入與匯出設定檔" title="匯入與匯出設定檔"><FileJson size={20} /></button>
+        <input id="firework-name" class="field" placeholder={t('studio.name')} aria-label={t('studio.name.label')} maxlength={LIMITS.nameLength} bind:value={name} />
+        <button class="btn file" onclick={() => load(randomRecipe())} aria-label={t('studio.random.hint')} title={t('studio.random.hint')}><Dice size={20} /></button>
+        <button class="btn file" onclick={() => (filing = !filing)} aria-expanded={filing} aria-label={t('file')} title={t('file')}><FileJson size={20} /></button>
       </div>
       {#if filing}
         <RecipeFile {name} {recipe} onload={(n, r) => { name = n; load(r); }} />
       {/if}
 
       {#if !id}
-        <div class="presets" role="group" aria-label="從範本開始">
-          {#each PRESETS as p (p.name)}
-            <button onclick={() => load(p.recipe)}><Plate recipe={p.recipe} />{p.name}</button>
+        <div class="presets" role="group" aria-label={t('studio.presets')}>
+          {#each PRESETS as p (p.id)}
+            <button onclick={() => load(p.recipe)}><Plate recipe={p.recipe} />{t(`preset.${p.id}`)}</button>
           {/each}
         </div>
       {/if}
 
-      <div class="tabs" role="group" aria-label="花層">
+      <div class="tabs" role="group" aria-label={t('studio.layers')}>
         {#each recipe.layers as _, i}
-          <button aria-pressed={i === active} onclick={() => (active = i)}>第 {i + 1} 層</button>
+          <button aria-pressed={i === active} onclick={() => (active = i)}>{t('studio.layer', { n: i + 1 })}</button>
         {/each}
         {#if recipe.layers.length < LIMITS.layers}
-          <button class="add" onclick={addLayer} disabled={stars > LIMITS.stars - 8} aria-label="加一層"><Plus size={18} /></button>
+          <button class="add" onclick={addLayer} disabled={stars > LIMITS.stars - 8} aria-label={t('studio.addLayer')}><Plus size={18} /></button>
         {/if}
       </div>
 
-      <div class="shapes" role="group" aria-label="形狀">
-        {#each Object.entries(SHAPE_NAMES) as [shape, text] (shape)}
-          <button aria-pressed={current.shape === shape} onclick={() => setShape(shape as Shape)}>
-            <Plate bare recipe={{ v: 1, height: 100, tail: 0, layers: [layer({ shape: shape as Shape, count: 34, fall: 0, tilt: shape === 'ring' || shape === 'saturn' ? 18 : shape === 'spiral' ? 80 : 0, colors: [0xffc24a, 0xf4f1ea], points: SMILE }) satisfies Layer] }} />
-            {text}
+      <div class="shapes" role="group" aria-label={t('studio.shape')}>
+        {#each SHAPES as shape (shape)}
+          <button aria-pressed={current.shape === shape} onclick={() => setShape(shape)}>
+            <Plate bare recipe={{ v: 1, height: 100, tail: 0, layers: [layer({ shape, count: 34, fall: 0, tilt: shape === 'ring' || shape === 'saturn' ? 18 : shape === 'spiral' ? 80 : 0, colors: [0xffc24a, 0xf4f1ea], points: SMILE }) satisfies Layer] }} />
+            {t(`shape.${shape}`)}
           </button>
         {/each}
       </div>
@@ -197,39 +195,39 @@
         {#key `${active}:${loads}`}<DrawPad bind:points={current.points} />{/key}
       {/if}
 
-      <Swatches label="綻放時" bind:value={current.colors[0]} />
-      <Swatches label="消散時" bind:value={current.colors[1]} />
+      <Swatches label={t('studio.from')} bind:value={current.colors[0]} />
+      <Swatches label={t('studio.to')} bind:value={current.colors[1]} />
 
       <div class="sliders">
-        <Slider label="星數" range={RANGES.count} bind:value={current.count} />
-        <Slider label="花徑" range={RANGES.radius} unit=" m" bind:value={current.radius} />
-        <Slider label="燃燒" range={RANGES.life} unit=" 秒" bind:value={current.life} />
-        <Slider label="垂落" range={RANGES.fall} format={percent} bind:value={current.fall} />
-        <Slider label="拖尾" range={RANGES.trail} unit=" 秒" bind:value={current.trail} />
-        <Slider label="星的大小" range={RANGES.size} unit="×" bind:value={current.size} />
-        <Slider label="金粉" range={RANGES.glitter} format={percent} bind:value={current.glitter} />
-        <Slider label="閃爍" range={RANGES.strobe} format={percent} bind:value={current.strobe} />
-        <Slider label="延遲" range={RANGES.delay} unit=" 秒" bind:value={current.delay} />
-        <Slider label="傾斜" range={RANGES.tilt} unit="°" bind:value={current.tilt} />
+        <Slider label={t('studio.count')} range={RANGES.count} bind:value={current.count} />
+        <Slider label={t('studio.radius')} range={RANGES.radius} unit=" m" bind:value={current.radius} />
+        <Slider label={t('studio.life')} range={RANGES.life} unit={t('unit.s')} bind:value={current.life} />
+        <Slider label={t('studio.fall')} range={RANGES.fall} format={percent} bind:value={current.fall} />
+        <Slider label={t('studio.trail')} range={RANGES.trail} unit={t('unit.s')} bind:value={current.trail} />
+        <Slider label={t('studio.size')} range={RANGES.size} unit="×" bind:value={current.size} />
+        <Slider label={t('studio.glitter')} range={RANGES.glitter} format={percent} bind:value={current.glitter} />
+        <Slider label={t('studio.strobe')} range={RANGES.strobe} format={percent} bind:value={current.strobe} />
+        <Slider label={t('studio.delay')} range={RANGES.delay} unit={t('unit.s')} bind:value={current.delay} />
+        <Slider label={t('studio.tilt')} range={RANGES.tilt} unit="°" bind:value={current.tilt} />
       </div>
       <div class="row">
-        <label class="check"><input type="checkbox" bind:checked={current.split} />燒到一半再裂開一次</label>
+        <label class="check"><input type="checkbox" bind:checked={current.split} />{t('studio.split')}</label>
         {#if recipe.layers.length > 1}
-          <button class="btn quiet" onclick={removeLayer}><Trash size={16} />移除這層</button>
+          <button class="btn quiet" onclick={removeLayer}><Trash size={16} />{t('studio.removeLayer')}</button>
         {/if}
       </div>
 
-      <h2>升空</h2>
-      <Slider label="開花高度" range={HEIGHT_RANGE} unit=" m" bind:value={recipe.height} />
-      <Swatches label="尾焰" bind:value={recipe.tail} />
+      <h2>{t('h.launch')}</h2>
+      <Slider label={t('studio.height')} range={HEIGHT_RANGE} unit=" m" bind:value={recipe.height} />
+      <Swatches label={t('studio.tail')} bind:value={recipe.tail} />
     </div>
     <div class="foot">
       {#if full}
-        <p class="soft">十顆煙火都滿了。先到<a href="/box">煙火箱</a>清出一格。</p>
+        <p class="soft">{t('studio.full', { max: LIMITS.fireworks })} <a href="/box">{t('nav.box')}</a></p>
       {:else if tooMany}
-        <p class="soft">星數合計 {stars}，上限是 {LIMITS.stars}。</p>
+        <p class="soft">{t('studio.tooMany', { n: stars, max: LIMITS.stars })}</p>
       {:else}
-        <button class="btn main" onclick={save} disabled={saving}>{saving ? '儲存中' : id ? '儲存修改' : '完成這顆煙火'}</button>
+        <button class="btn main" onclick={save} disabled={saving}>{t(saving ? 'studio.saving' : id ? 'studio.update' : 'studio.save')}</button>
       {/if}
     </div>
   {/if}
@@ -272,6 +270,8 @@
   .presets button {
     flex: 0 0 72px;
     display: grid;
+    align-content: start;
+    line-height: 1.3;
     gap: 4px;
     padding: 0;
     border: 0;

@@ -3,14 +3,16 @@
   import type { Firework } from '../../shared/api';
   import { api, ApiError, explain } from '../lib/api';
   import { game } from '../lib/game.svelte';
+  import { t } from '../lib/i18n.svelte';
   import { share } from '../lib/share';
   import { toast } from '../lib/toast.svelte';
   import { view } from '../lib/view.svelte';
+  import type { Key } from '../locales';
   import Plate from '../ui/Plate.svelte';
 
   let { id }: { id: string } = $props();
   let remote = $state.raw<Firework | null>(null);
-  let error = $state('');
+  let error = $state<Key | 'gone' | ''>('');
   let claiming = $state(false);
 
   const f = $derived(game.find(id) ?? remote);
@@ -29,8 +31,8 @@
   }
   $effect(() => void load());
   $effect(() => {
-    if (f) document.title = `${f.name}｜放煙火`;
-    return () => (document.title = '放煙火');
+    if (f) document.title = `${f.name} · ${t('h.app')}`;
+    return () => (document.title = t('h.app'));
   });
 
   const recipe = $derived(f?.recipe);
@@ -52,7 +54,7 @@
     try {
       if (!(await game.signIn())) return;
       if (game.owns(id)) return;
-      if (game.hasClaimed(id) || (await game.claim(f))) toast(`「${f.name}」收進煙火箱了`);
+      if (game.hasClaimed(id) || (await game.claim(f))) toast(t('fw.claimed', { name: f.name }));
     } finally {
       claiming = false;
     }
@@ -65,28 +67,28 @@
     <div class="info">
       <h1>{f.name}</h1>
       <p class="soft">
-        <a href="/user/{f.by.id}">{f.by.name}</a> 製作{#if f.claims}，{f.claims} 人收藏{/if}
+        {t('fw.by')} <a href="/user/{f.by.id}">{f.by.name}</a>{#if f.claims}&ensp;·&ensp;{t('fw.claims', { n: f.claims })}{/if}
       </p>
     </div>
     <div class="actions">
       {#if mine}
-        <a class="btn" href="/studio/{id}">修改</a>
+        <a class="btn" href="/studio/{id}">{t('fw.edit')}</a>
       {:else if claimed}
-        <a class="btn" href="/show">已收藏，拿去編秀</a>
+        <a class="btn" href="/show">{t('fw.use')}</a>
       {:else}
-        <button class="btn main" onclick={claim} disabled={claiming}>{claiming ? '領取中' : '領取這顆煙火'}</button>
+        <button class="btn main" onclick={claim} disabled={claiming}>{t(claiming ? 'fw.claiming' : 'fw.claim')}</button>
       {/if}
-      <button class={['btn', { main: mine }]} onclick={() => share(`/firework/${id}`, f.name)}><Share size={18} />分享</button>
+      <button class={['btn', { main: mine }]} onclick={() => share(`/firework/${id}`, f.name)}><Share size={18} />{t('share')}</button>
     </div>
-    <p class="tip soft">點一下夜空，在那裡再放一發。</p>
+    <p class="tip soft">{t('fw.tip')}</p>
   </article>
 {:else if error}
   <section class="panel lost">
     <div class="scroll">
-      <h1>{error === 'gone' ? '這顆煙火已經熄滅' : '沒能載入煙火'}</h1>
-      <p class="soft">{error === 'gone' ? '作者可能已經把它刪除，或是連結不完整。' : error}</p>
-      {#if error !== 'gone'}<button class="btn" onclick={load}>再試一次</button>{/if}
-      <a class="btn main" href="/studio">自己做一顆</a>
+      <h1>{t(error === 'gone' ? 'h.fwGone' : 'h.fwError')}</h1>
+      <p class="soft">{t(error === 'gone' ? 'fw.gone' : error)}</p>
+      {#if error !== 'gone'}<button class="btn" onclick={load}>{t('retry')}</button>{/if}
+      <a class="btn main" href="/studio">{t('fw.makeOwn')}</a>
     </div>
   </section>
 {/if}
@@ -117,10 +119,14 @@
   .actions {
     grid-column: 1 / -1;
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
   }
   .actions > :first-child {
-    flex: 1;
+    flex: 1 0 auto;
+  }
+  .actions > :last-child {
+    flex-grow: 0;
   }
   .tip {
     grid-column: 1 / -1;

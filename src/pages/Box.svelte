@@ -7,6 +7,7 @@
   import type { Firework } from '../../shared/api';
   import { cleanName, LIMITS } from '../../shared/recipe';
   import { game } from '../lib/game.svelte';
+  import { t } from '../lib/i18n.svelte';
   import { share } from '../lib/share';
   import { toast } from '../lib/toast.svelte';
   import { PANEL, view } from '../lib/view.svelte';
@@ -44,14 +45,14 @@
     const f = picked;
     selected = null;
     confirming = false;
-    if (await game.discard(f)) toast(`「${f.name}」移除了`);
+    if (await game.discard(f)) toast(t('box.removed', { name: f.name }));
   }
 
   async function rename(e: Event) {
     const input = e.currentTarget as HTMLInputElement;
     const name = cleanName(input.value);
     if (!name || name === me?.name) return void (input.value = me?.name ?? '');
-    if (await game.rename(name)) toast('名字改好了');
+    if (await game.rename(name)) toast(t('box.renamed'));
   }
 </script>
 
@@ -62,28 +63,28 @@
 {#if me}
   <section class="panel">
     <div class="scroll">
-      <h1>煙火箱</h1>
+      <h1>{t('h.box')}</h1>
       <div class="who">
         <label>
-          <span class="soft">別人看到的名字</span>
+          <span class="soft">{t('box.name')}</span>
           <input class="field" value={me.name} maxlength={LIMITS.nameLength} onchange={rename} onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
         </label>
-        <button class="btn quiet" onclick={() => game.signOut()}><LogOut size={16} />登出</button>
+        <button class="btn quiet" onclick={() => game.signOut()}><LogOut size={16} />{t('login.out')}</button>
       </div>
 
-      <h2>我做的 <small class="soft num">{me.fireworks.length}/{LIMITS.fireworks}</small></h2>
+      <h2>{t('h.mine')} <small class="soft num">{me.fireworks.length}/{LIMITS.fireworks}</small></h2>
       <div class="grid">
         {#each me.fireworks as f (f.id)}{@render tile(f)}{/each}
         {#if me.fireworks.length < LIMITS.fireworks}
-          <a class="tile new" href="/studio"><i><Plus size={22} /></i><span>做一顆</span></a>
+          <a class="tile new" href="/studio"><i><Plus size={22} /></i><span>{t('box.new')}</span></a>
         {/if}
       </div>
 
-      <h2>收藏的 <small class="soft num">{me.claimed.length}/{LIMITS.claims}</small></h2>
+      <h2>{t('h.collected')} <small class="soft num">{me.claimed.length}/{LIMITS.claims}</small></h2>
       {#if me.claimed.length}
         <div class="grid">{#each me.claimed as f (f.id)}{@render tile(f)}{/each}</div>
       {:else}
-        <p class="soft">朋友分享的煙火，領取之後會放在這裡，也能編進你的秀。</p>
+        <p class="soft">{t('box.empty')}</p>
       {/if}
     </div>
     {#if picked}
@@ -92,16 +93,16 @@
           <strong>{picked.name}</strong>
           {#if !mine}<a class="soft" href="/user/{picked.by.id}">{picked.by.name}</a>{/if}
         </div>
-        {#if mine}<a class="btn icon" href="/studio/{picked.id}" aria-label="修改" title="修改"><Pencil size={18} /></a>{/if}
-        <button class="btn icon" onclick={() => share(`/firework/${picked.id}`, picked.name)} aria-label="分享" title="分享"><Share size={18} /></button>
-        <button class={['btn', confirming ? 'main' : 'icon']} onclick={discard} onblur={() => (confirming = false)} aria-label={mine ? '刪除' : '放棄收藏'} title={mine ? '刪除' : '放棄收藏'}>
-          {#if confirming}確定移除{:else}<Trash size={18} />{/if}
+        {#if mine}<a class="btn icon" href="/studio/{picked.id}" aria-label={t('fw.edit')} title={t('fw.edit')}><Pencil size={18} /></a>{/if}
+        <button class="btn icon" onclick={() => share(`/firework/${picked.id}`, picked.name)} aria-label={t('share')} title={t('share')}><Share size={18} /></button>
+        <button class={['btn', confirming ? 'main' : 'icon']} onclick={discard} onblur={() => (confirming = false)} aria-label={t(mine ? 'box.delete' : 'box.release')} title={t(mine ? 'box.delete' : 'box.release')}>
+          {#if confirming}{t('box.confirm')}{:else}<Trash size={18} />{/if}
         </button>
       </div>
     {/if}
   </section>
 {:else}
-  <Gate title="煙火箱" text="登入後，你做的煙火和朋友送的煙火都會收在這裡。" />
+  <Gate title={t('h.box')} text={t('box.gate')} />
 {/if}
 
 <style>

@@ -8,15 +8,17 @@
   import type { Firework, PublicUser } from '../../shared/api';
   import { api, ApiError, explain } from '../lib/api';
   import { game } from '../lib/game.svelte';
+  import { t } from '../lib/i18n.svelte';
   import { compose, toLaunches } from '../lib/presets';
   import { share } from '../lib/share';
   import { toast } from '../lib/toast.svelte';
   import { view } from '../lib/view.svelte';
+  import type { Key } from '../locales';
   import Plate from '../ui/Plate.svelte';
 
   let { id }: { id: string } = $props();
   let remote = $state.raw<PublicUser | null>(null);
-  let error = $state('');
+  let error = $state<Key | 'gone' | ''>('');
   let phase = $state<'ready' | 'playing' | 'ended'>('ready');
   let listing = $state(false);
   let idle = $state(false);
@@ -25,7 +27,7 @@
   const me = $derived(game.me?.id === id ? game.me : null);
   const user = $derived(me ? { ...me, fireworks: [...me.fireworks, ...me.claimed] } : remote);
   const saved = $derived(user?.show?.cues.length ? user.show : null);
-  const title = $derived(saved?.title || (user ? `${user.name} 的煙火秀` : ''));
+  const title = $derived(saved?.title || (user ? t('user.title', { name: user.name }) : ''));
 
   const program = $derived.by(() => {
     if (!user) return null;
@@ -48,8 +50,8 @@
   }
   $effect(() => void load());
   $effect(() => {
-    if (title) document.title = `${title}｜放煙火`;
-    return () => (document.title = '放煙火');
+    if (title) document.title = `${title} · ${t('h.app')}`;
+    return () => (document.title = t('h.app'));
   });
 
   $effect(() => {
@@ -99,7 +101,7 @@
   async function claim(f: Firework) {
     if (!(await game.signIn())) return;
     if (game.owns(f.id) || game.hasClaimed(f.id)) return;
-    if (await game.claim(f)) toast(`「${f.name}」收進煙火箱了`);
+    if (await game.claim(f)) toast(t('fw.claimed', { name: f.name }));
   }
   const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 </script>
@@ -109,56 +111,56 @@
 {#if user && program}
   {#if !program.launches.length}
     <section class="center on-sky">
-      <h1>湖面還很安靜</h1>
-      <p>{user.name} 還沒準備好煙火。</p>
-      <a class="btn main big" href="/studio">{me ? '做第一顆煙火' : '自己做一顆'}</a>
+      <h1>{t('h.quiet')}</h1>
+      <p>{t('user.quiet', { name: user.name })}</p>
+      <a class="btn main big" href="/studio">{t(me ? 'user.first' : 'fw.makeOwn')}</a>
     </section>
   {:else if phase !== 'playing'}
     <section class="center on-sky" in:fly={{ y: 16, duration: 500 }}>
       <p class="title">{title}</p>
-      <p>{user.name} 放的煙火，{program.launches.length} 發，{clock(length)}</p>
+      <p>{t('user.info', { name: user.name, n: program.launches.length, time: clock(length) })}</p>
       <div class="go">
         <button class="btn main big" onclick={start} disabled={!view.stage}>
-          {#if phase === 'ended'}<Restart size={20} />再看一次{:else}<Play size={20} />開始觀賞{/if}
+          {#if phase === 'ended'}<Restart size={20} />{t('user.again')}{:else}<Play size={20} />{t('user.start')}{/if}
         </button>
-        {#if phase === 'ended'}<button class="btn big" onclick={() => (listing = true)}><Gift size={20} />領取這些煙火</button>{/if}
-        {#if me}<a class="btn big" href="/show">編排</a>{/if}
-        <button class="btn big" onclick={() => share(`/user/${id}`, title)}><Share size={20} />分享</button>
+        {#if phase === 'ended'}<button class="btn big" onclick={() => (listing = true)}><Gift size={20} />{t('user.collect')}</button>{/if}
+        {#if me}<a class="btn big" href="/show">{t('user.edit')}</a>{/if}
+        <button class="btn big" onclick={() => share(`/user/${id}`, title)}><Share size={20} />{t('share')}</button>
       </div>
     </section>
   {/if}
 
   {#if phase === 'playing'}
     <div class={['bar', { idle: idle && view.playing && !listing }]}>
-      <button class="btn icon" onclick={toggle} aria-label={view.playing ? '暫停' : '播放'}>
+      <button class="btn icon" onclick={toggle} aria-label={t(view.playing ? 'pause' : 'play')}>
         {#if view.playing}<Pause size={20} />{:else}<Play size={20} />{/if}
       </button>
       <span class="num">{clock(view.time)}</span>
       <input
-        type="range" min="0" max={length} step="0.05" aria-label="播放進度"
+        type="range" min="0" max={length} step="0.05" aria-label={t('user.progress')}
         style:--fill="{(view.time / length) * 100}%"
         bind:value={() => Math.min(length, view.time), seek}
       />
       <span class="num soft">{clock(length)}</span>
-      <button class="btn icon" onclick={() => (listing = !listing)} aria-expanded={listing} aria-label="這場秀的煙火" title="這場秀的煙火"><Gift size={20} /></button>
-      <button class="btn icon" onclick={() => share(`/user/${id}`, title)} aria-label="分享" title="分享"><Share size={20} /></button>
+      <button class="btn icon" onclick={() => (listing = !listing)} aria-expanded={listing} aria-label={t('h.program')} title={t('h.program')}><Gift size={20} /></button>
+      <button class="btn icon" onclick={() => share(`/user/${id}`, title)} aria-label={t('share')} title={t('share')}><Share size={20} /></button>
     </div>
   {/if}
 
   {#if listing}
     <aside transition:fly={{ y: 24, duration: 280 }}>
       <header>
-        <h2>這場秀的煙火</h2>
-        <button class="btn quiet" onclick={() => (listing = false)}>關閉</button>
+        <h2>{t('h.program')}</h2>
+        <button class="btn quiet" onclick={() => (listing = false)}>{t('close')}</button>
       </header>
       <ul>
         {#each program.list as f (f.id)}
           <li>
             <a class="art" href="/firework/{f.id}" aria-label={f.name}><Plate recipe={f.recipe} /></a>
             <div><strong>{f.name}</strong><span class="soft">{f.by.name}</span></div>
-            {#if game.owns(f.id)}<span class="soft">你做的</span>
-            {:else if game.hasClaimed(f.id)}<span class="soft">已收藏</span>
-            {:else}<button class="btn" onclick={() => claim(f)}>領取</button>{/if}
+            {#if game.owns(f.id)}<span class="soft">{t('user.yours')}</span>
+            {:else if game.hasClaimed(f.id)}<span class="soft">{t('user.has')}</span>
+            {:else}<button class="btn" onclick={() => claim(f)}>{t('user.claim')}</button>{/if}
           </li>
         {/each}
       </ul>
@@ -166,10 +168,10 @@
   {/if}
 {:else if error}
   <section class="center on-sky">
-    <h1>{error === 'gone' ? '找不到這場煙火秀' : '沒能載入煙火秀'}</h1>
-    <p>{error === 'gone' ? '連結可能不完整，跟朋友再要一次看看。' : error}</p>
-    {#if error === 'gone'}<a class="btn main big" href="/">回到湖邊</a>
-    {:else}<button class="btn main big" onclick={load}>再試一次</button>{/if}
+    <h1>{t(error === 'gone' ? 'h.userGone' : 'h.userError')}</h1>
+    <p>{t(error === 'gone' ? 'user.gone' : error)}</p>
+    {#if error === 'gone'}<a class="btn main big" href="/">{t('back')}</a>
+    {:else}<button class="btn main big" onclick={load}>{t('retry')}</button>{/if}
   </section>
 {/if}
 

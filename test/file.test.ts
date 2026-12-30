@@ -30,23 +30,24 @@ describe('設定檔', () => {
   });
 
   it('超出範圍會調整並說明', () => {
-    expect(edit((f) => (f.recipe.layers[0].radius = 500))).toMatchObject({ ok: true, notes: ['第 1 層 radius 已從 500 調整為 100'] });
+    expect(edit((f) => (f.recipe.layers[0].radius = 500))).toMatchObject({ ok: true, notes: [{ code: 'clamped', at: 'layers[0].radius', from: 500, to: 100 }] });
   });
 
   it('手繪點數多於星數時提醒', () => {
     const r = edit((f) => Object.assign(f.recipe.layers[0], { shape: 'draw', count: 8, points: Array.from({ length: 20 }, (_, i) => [i, i]) }));
-    expect(r).toMatchObject({ ok: true, notes: [expect.stringContaining('20 顆')] });
+    expect(r).toMatchObject({ ok: true, notes: [{ code: 'few', at: 'layers[0].count', n: 20 }] });
   });
 
-  it('錯誤訊息指出位置', () => {
-    const error = (r: ReturnType<typeof importFile>) => (r.ok ? '' : r.error);
-    expect(error(importFile('{ nope'))).toContain('JSON');
-    expect(error(importFile('[]'))).toContain('物件');
-    expect(error(importFile('{"format":"other"}'))).toContain('不是煙火設定檔');
-    expect(error(edit((f) => (f.recipe.layers[0].shape = 'cube')))).toContain('第 1 層的 shape');
-    expect(error(edit((f) => (f.recipe.layers[0].colors = ['red', '#fff'])))).toContain('#rrggbb');
-    expect(error(edit((f) => (f.recipe.layers[0].life = '2')))).toContain('life 要是數字');
-    expect(error(edit((f) => (f.recipe.layers[0].shape = 'draw')))).toContain('points');
-    expect(error(edit((f) => (f.recipe.layers = Array(4).fill({ ...f.recipe.layers[0], count: 400 }))))).toContain('合計 1600');
+  it('錯誤指出種類與位置', () => {
+    const error = (r: ReturnType<typeof importFile>) => (r.ok ? null : r.error);
+    expect(error(importFile('{ nope'))).toEqual({ code: 'json' });
+    expect(error(importFile('[]'))).toEqual({ code: 'format' });
+    expect(error(importFile('{"format":"other"}'))).toEqual({ code: 'format' });
+    expect(error(importFile('{"recipe":{}}'))).toEqual({ code: 'missing', at: 'recipe.layers' });
+    expect(error(edit((f) => (f.recipe.layers[0].shape = 'cube')))).toMatchObject({ code: 'shape', at: 'layers[0].shape' });
+    expect(error(edit((f) => (f.recipe.layers[0].colors = ['red', '#fff'])))).toEqual({ code: 'color', at: 'layers[0].colors[0]' });
+    expect(error(edit((f) => (f.recipe.layers[0].life = '2')))).toEqual({ code: 'number', at: 'layers[0].life' });
+    expect(error(edit((f) => (f.recipe.layers[0].shape = 'draw')))).toEqual({ code: 'points', at: 'layers[0].points' });
+    expect(error(edit((f) => (f.recipe.layers = Array(4).fill({ ...f.recipe.layers[0], count: 400 }))))).toMatchObject({ code: 'stars', n: 1600 });
   });
 });

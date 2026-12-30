@@ -1,78 +1,97 @@
-# 放煙火
+# Fireworks
 
-製作煙火、編排煙火秀、分享給朋友的 3D 社群遊戲。觀眾可以自由移動鏡頭，飛進正在綻放的煙火裡。
+**Shape your own firework, choreograph a show, and invite friends to fly through it in 3D.**
 
-- **工坊** `/studio`：調整形狀、顏色、拖尾、分裂等效果，也能手繪圖案。每人最多 10 顆。設定可以匯出成 JSON，檔案內附編輯說明，方便交給 AI 助理修改後再匯入。
-- **煙火箱** `/box`：自己做的，以及從別人那裡領取的（最多 100 顆）。
-- **編排** `/show`：點一下夜空就發射並記進時間軸，可拖曳調整時間與位置，或自動編排。
-- **分享**：單顆煙火 `/firework/<id>`，整場秀 `/user/<id>`。
+[Play it in your browser](https://fireworks.jacob.workers.dev)
 
-## 開發
+![A show over the lake at night: ringed, heart-shaped and palm-shaped fireworks bursting above drifting lanterns](docs/cover.jpg)
 
-需要 Node.js 22 以上與 pnpm。
+- **Make.** Adjust shape, color, trails, glitter and more while the firework burns in front of you, or draw a picture and watch it open in the sky.
+- **Collect.** Every firework has its own link. Open one from a friend and keep it.
+- **Put on a show.** Tap the sky to launch, and each shot lands on a timeline you can edit. Or let the game arrange a show for you.
+- **Watch your way.** Orbit from the shore, let the camera glide on its own, or fly straight through the sparks. Slow time down or pause it.
+- **Work with your AI assistant.** Export a firework as JSON. The file explains how to edit itself, so any assistant can change it and you can import the result.
+
+## Languages
+
+The game speaks English, 日本語, 繁體中文, 简体中文, 한국어, Español, Français and Deutsch. It follows the browser's language, and players can switch at any time from the menu at the top.
+
+Translations live in [`src/locales`](src/locales). To add a language:
+
+1. Copy `en.ts` to a new file and translate the text. Leave names in braces, such as `{name}`, as they are.
+2. Add the language to the two tables in `index.ts`.
+3. Run `pnpm check && pnpm test`. They report missing text and mismatched braces.
+4. Run `pnpm font` so the heading font includes the new characters. If the font does not cover the script, use a system font for that language in `src/app.css`, as Korean does.
+
+Corrections from native speakers are very welcome.
+
+## Development
+
+You need Node.js 24 or later and pnpm.
 
 ```sh
 pnpm install
-pnpm db:local        # 建立本機資料庫
-pnpm token alice     # 產生本機登入 token，把輸出貼到瀏覽器 console
+pnpm db:local        # create the local database
+pnpm token alice     # print a local sign-in token; paste the output into the browser console
 pnpm dev             # http://localhost:5173
 ```
 
-`pnpm token` 讓你不必開 Google 登入視窗，也能用不同名字扮演多位玩家。第一次執行會建立 `.dev.vars`，請在 `pnpm dev` 之前先跑。
+`pnpm token` lets you play as several people without opening the Google sign-in window. The first run creates `.dev.vars`, so run it before `pnpm dev`.
 
-| 指令 | 用途 |
+| Command | What it does |
 | --- | --- |
-| `pnpm check` | 型別檢查 |
-| `pnpm test` | 在 Workers 執行環境中測試 API |
-| `pnpm deploy` | 檢查、測試、建置、套用資料庫變更並部署 |
-| `pnpm font` | 改過標題文字後，重新產生標題字型 |
+| `pnpm check` | Check types |
+| `pnpm test` | Test the API in the Workers runtime, the file format and the translations |
+| `pnpm run deploy` | Check, test, build, apply database changes and deploy |
+| `pnpm font` | Rebuild the heading font after changing headings (needs [uv](https://docs.astral.sh/uv/)) |
 
-pnpm 有同名的內建指令，部署請用 `pnpm run deploy`。
-
-## 架構
+## How it works
 
 ```
-src/engine/   3D 引擎（three.js），不依賴介面框架
-src/pages/    各頁面（Svelte）
-src/lib/      狀態、登入、API、煙火範本
-shared/       前後端共用的資料格式與驗證
-worker/       API 與分享頁（Hono，Cloudflare Workers）
-migrations/   D1 資料表
+src/engine/   3D engine (three.js), independent of the UI framework
+src/pages/    Pages (Svelte)
+src/lib/      State, sign-in, API client, presets
+src/locales/  Translations
+shared/       Data formats and validation used by both client and server
+worker/       API and share pages (Hono on Cloudflare Workers)
+migrations/   D1 database tables
 ```
 
-### 如何承受大量玩家
+### Serving many players at once
 
-瓶頸通常是資料庫，所以設計上讓大部分操作根本不會碰到它。
+The database is usually the first thing to struggle, so most actions never reach it.
 
-- **3D 全在玩家的裝置上計算。** 伺服器只傳配方，不傳動畫。
-- **公開資料由 Workers Cache 回應。** 命中時不執行 Worker，也不讀 D1；同時湧入的相同請求會合併成一次。熱門的秀不論多少人看，資料庫的負擔都差不多。
-- **一次拿齊。** 個人資料、整場秀各只要一個請求。分享頁直接把資料放在 HTML 裡，連這個請求都省下。
-- **操作先反映在畫面上，再送到伺服器。** 失敗才還原。
-- **數量上限在寫入的同一個 SQL 指令內檢查**，計數由觸發器維護，同時送出多個請求也不會超過。
+- **All 3D runs on the player's device.** The server sends recipes, not animations.
+- **Public data is answered by Workers Cache.** A hit runs no Worker and reads no database. A popular show costs about the same however many people watch it.
+- **One request is enough.** A profile or a whole show arrives in a single response, and share pages carry their data in the HTML.
+- **Actions show up immediately** and are sent to the server afterwards. They are rolled back only if the server refuses.
+- **Limits are checked in the same SQL statement that writes.** Triggers keep the counts, so parallel requests cannot go over.
 
-代價是別人的更新最多約一分鐘後才看得到（分享頁約兩分鐘）。作者自己看到的永遠是最新內容。不採用主動清除快取，因為清除次數有平台上限，同時編輯的人一多就會失效。
+The price is a short delay before other people see an update. Authors always see their own latest version. The cache is not cleared on every edit, because the platform limits how often that can happen and many people editing at once would exceed it.
 
-個人資料的回應必須保持 `no-store`：Workers Cache 的快取鍵不包含 `Authorization`。
+Responses with personal data must stay `no-store`, because the cache key does not include `Authorization`.
 
-### 3D 引擎
+### 3D engine
 
-每顆星的位置都是時間的函數，由 GPU 直接算出，不保存模擬狀態。因此時間軸可以任意跳轉、暫停、慢放，CPU 每幀也幾乎沒有工作。一顆煙火不論幾層都只要兩次繪製。畫面掉幀時會自動降低畫質。
+The position of every star is a function of time, computed on the GPU, with no simulation state to keep. The timeline can therefore jump, pause and slow down freely, and the CPU has little to do in each frame. Rendering quality drops automatically when the frame rate does.
 
-自動運鏡（`director.ts`）是一台從頭到尾不切鏡、緩慢滑行的攝影機。它會看時間軸上接下來幾秒的煙火，算出能同時容納水面與每一朵完整煙火的距離，並提前移動到位。
+The automatic camera (`director.ts`) is one continuous, slow shot without cuts. It looks a few seconds ahead on the timeline, works out how far back it must be to hold both the water and every complete burst, and moves there in advance.
 
-### 設定檔
+### Firework files
 
-`shared/file.ts` 負責匯出與匯入。`instruction` 欄位裡的範圍與形狀清單由 `shared/recipe.ts` 的常數產生；新增形狀或欄位時，型別檢查會要求補上說明。
+`shared/file.ts` handles export and import. The ranges and shapes in the `instruction` field come from the constants in `shared/recipe.ts`. When a shape or field is added, the type check asks for its description. Import problems are reported as a code and a position, and the UI translates them.
 
-### 刪除與修改
+### Editing and deleting
 
-- 作者修改煙火後，收藏者看到的也會跟著更新。
-- 作者刪除煙火後，連結失效，但已經領取的人仍可使用。
+- When an author edits a firework, everyone who collected it sees the change.
+- When an author deletes a firework, its link stops working, but people who already collected it can keep using it.
 
-## 登入
+## Sign-in
 
-使用 Firebase Auth（專案 `stratoxphere-platform`，與其他產品共用），只接受 Google 登入。伺服器會驗證 token 的簽章、專案與登入方式。
+Players sign in with Google through Firebase Auth. The server verifies the token's signature, project and sign-in method. Public names start as a code name, so a player's Google name is never shown by default.
 
-新增網域時，要到 Firebase Console → Authentication → Settings → Authorized domains 加入，否則登入視窗會被拒絕。`index.html` 裡的預覽網址也要一起改。
+To host your own copy, replace the Firebase settings in `src/lib/firebase.ts`, the project and database in `wrangler.jsonc`, and the preview URLs in `index.html`. Then add your domain in Firebase Console → Authentication → Settings → Authorized domains, or the sign-in window will be refused.
 
-公開名稱預設是代號，不會自動顯示 Google 帳號的本名。
+## License
+
+[MIT](LICENSE)

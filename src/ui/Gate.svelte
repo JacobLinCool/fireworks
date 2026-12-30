@@ -1,5 +1,6 @@
 <script lang="ts">
   import { game } from '../lib/game.svelte';
+  import { t } from '../lib/i18n.svelte';
   let { title, text }: { title: string; text: string } = $props();
 </script>
 
@@ -7,13 +8,13 @@
   <div class="scroll">
     <h1>{title}</h1>
     {#if game.status === 'loading'}
-      <p class="soft">正在確認登入狀態</p>
+      <p class="soft">{t('login.checking')}</p>
     {:else}
       <p class="soft">{text}</p>
       <button class="btn main" onclick={() => game.signIn()} disabled={game.signingIn}>
-        {game.signingIn ? '登入中' : '用 Google 登入'}
+        {t(game.signingIn ? 'login.busy' : 'login.google')}
       </button>
-      <a class="btn" href="/studio">先去工坊玩玩看</a>
+      <a class="btn" href="/studio">{t('login.later')}</a>
     {/if}
   </div>
 </section>

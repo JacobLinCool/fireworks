@@ -2,35 +2,36 @@
   import Copy from '@lucide/svelte/icons/copy';
   import Download from '@lucide/svelte/icons/download';
   import Upload from '@lucide/svelte/icons/upload';
-  import { exportFile, importFile } from '../../shared/file';
+  import { exportFile, importFile, type Issue } from '../../shared/file';
   import { cleanName, type Recipe } from '../../shared/recipe';
+  import { t } from '../lib/i18n.svelte';
   import { toast } from '../lib/toast.svelte';
 
   let { name, recipe, onload }: { name: string; recipe: Recipe; onload: (name: string, recipe: Recipe) => void } = $props();
   const MAX = 256 * 1024;
 
   let before = $state.raw<{ name: string; recipe: Recipe } | null>(null);
-  let error = $state('');
-  let notes = $state.raw<string[]>([]);
+  let error = $state.raw<Issue | 'tooBig' | null>(null);
+  let notes = $state.raw<Issue[]>([]);
   let over = $state(false);
   let input: HTMLInputElement;
 
-  const text = () => exportFile(cleanName(name) || '未命名', $state.snapshot(recipe) as Recipe);
+  const text = () => exportFile(cleanName(name) || t('file.untitled'), $state.snapshot(recipe) as Recipe);
 
   function download() {
     const url = URL.createObjectURL(new Blob([text()], { type: 'application/json' }));
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${(cleanName(name) || '煙火').replace(/[\\/:*?"<>|]/g, '_')}.json`;
+    a.download = `${(cleanName(name) || 'firework').replace(/[\\/:*?"<>|]/g, '_')}.json`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   async function copy() {
     try {
       await navigator.clipboard.writeText(text());
-      toast('已複製，貼給你的 AI 助理吧');
+      toast(t('file.copied'));
     } catch {
-      toast('瀏覽器不允許複製，請改用下載', true);
+      toast(t('file.noCopy'), true);
     }
   }
 
@@ -42,20 +43,20 @@
       return;
     }
     before = { name, recipe: $state.snapshot(recipe) as Recipe };
-    error = '';
+    error = null;
     notes = result.notes;
     onload(result.name || name, result.recipe);
-    toast('匯入完成');
+    toast(t('file.done'));
   }
   async function open(file?: File) {
     if (!file) return;
-    if (file.size > MAX) return void (error = '檔案太大，不像是煙火設定檔');
+    if (file.size > MAX) return void (error = 'tooBig');
     read(await file.text());
   }
   function paste(e: ClipboardEvent) {
     e.preventDefault();
     const source = e.clipboardData?.getData('text') ?? '';
-    if (source.length > MAX) error = '內容太長，不像是煙火設定檔';
+    if (source.length > MAX) error = 'tooBig';
     else read(source);
   }
   function undo() {
@@ -68,23 +69,23 @@
 
 <section
   class={{ over }}
-  aria-label="設定檔"
+  aria-label={t('file')}
   ondragover={(e) => { e.preventDefault(); over = true; }}
   ondragleave={() => (over = false)}
   ondrop={(e) => { e.preventDefault(); over = false; void open(e.dataTransfer?.files[0]); }}
 >
-  <p class="soft">匯出的 JSON 附有完整的編輯說明，可以直接交給 AI 助理修改，再匯入回來。</p>
+  <p class="soft">{t('file.text')}</p>
   <div class="row">
-    <button class="btn" onclick={copy}><Copy size={18} />複製</button>
-    <button class="btn" onclick={download}><Download size={18} />下載</button>
-    <button class="btn" onclick={() => input.click()}><Upload size={18} />選擇檔案</button>
+    <button class="btn" onclick={copy}><Copy size={18} />{t('file.copy')}</button>
+    <button class="btn" onclick={download}><Download size={18} />{t('file.download')}</button>
+    <button class="btn" onclick={() => input.click()}><Upload size={18} />{t('file.open')}</button>
   </div>
   <input bind:this={input} type="file" accept=".json,application/json,text/plain" hidden onchange={() => { void open(input.files?.[0]); input.value = ''; }} />
   <!-- 貼上就立即匯入，欄位本身不保留內容 -->
-  <input class="field" placeholder="或把 JSON 貼在這裡" aria-label="貼上設定檔 JSON" value="" onpaste={paste} oninput={(e) => (e.currentTarget.value = '')} />
-  {#if error}<p class="error" role="alert">{error}</p>{/if}
-  {#if notes.length}<ul class="soft">{#each notes as n}<li>{n}</li>{/each}</ul>{/if}
-  {#if before && !error}<button class="btn quiet" onclick={undo}>還原成匯入前</button>{/if}
+  <input class="field" placeholder={t('file.paste')} aria-label={t('file.paste')} value="" onpaste={paste} oninput={(e) => (e.currentTarget.value = '')} />
+  {#if error}<p class="error" role="alert">{error === 'tooBig' ? t('file.tooBig') : t(`issue.${error.code}`, error)}</p>{/if}
+  {#if notes.length}<ul class="soft">{#each notes as n}<li>{t(`issue.${n.code}`, n)}</li>{/each}</ul>{/if}
+  {#if before && !error}<button class="btn quiet" onclick={undo}>{t('file.undo')}</button>{/if}
 </section>
 
 <style>

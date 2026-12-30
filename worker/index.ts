@@ -51,10 +51,11 @@ app.get('/api/users/:id', async (c) => {
   return user ? c.json(user, 200, { 'Cache-Control': PUBLIC_CACHE }) : fail(c, 404, 'not_found');
 });
 
+// 預覽文字用英文：快取只看網址，無法依讀者的語言回應不同內容
 app.get('/firework/:id', async (c) => {
   const id = c.req.param('id');
   const f = isId(id) ? await db.getFirework(c.env.DB, id) : null;
-  return sharePage(c.req.raw, c.env.ASSETS, f && { title: f.name, description: `${f.by.name} 做的煙火。點開看它綻放，喜歡就領走。`, data: f });
+  return sharePage(c.req.raw, c.env.ASSETS, f && { title: f.name, description: `A firework by ${f.by.name}. Open it to watch it bloom, and collect it if you like it.`, data: f });
 });
 
 app.get('/user/:id', async (c) => {
@@ -64,8 +65,8 @@ app.get('/user/:id', async (c) => {
     c.req.raw,
     c.env.ASSETS,
     u && {
-      title: u.show?.title || `${u.name} 的煙火秀`,
-      description: `${u.name} 邀請你來看煙火，可以自由飛行、穿越每一朵花火。`,
+      title: u.show?.title || `Fireworks by ${u.name}`,
+      description: `${u.name} invites you to a fireworks show in 3D. Watch from the shore or fly right through it.`,
       data: u,
     },
   );

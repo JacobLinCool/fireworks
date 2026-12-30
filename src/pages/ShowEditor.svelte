@@ -11,6 +11,7 @@
   import type { Camera as SavedCamera, Show } from '../../shared/show';
   import type { Launch } from '../engine/timeline';
   import { game } from '../lib/game.svelte';
+  import { t } from '../lib/i18n.svelte';
   import { compose } from '../lib/presets';
   import { share } from '../lib/share';
   import { toast } from '../lib/toast.svelte';
@@ -92,10 +93,10 @@
   function place(x: number, z: number) {
     const stage = view.stage;
     if (!stage || !holding) return;
-    if (shots.length >= LIMITS.cues) return toast(`一場秀最多 ${LIMITS.cues} 發`, true);
-    const t = Math.round(stage.timeline.time * 1000);
-    if (t > LIMITS.showMs) return toast('一場秀最長五分鐘', true);
-    const shot = { t, id: holding, x, z };
+    if (shots.length >= LIMITS.cues) return toast(t('show.maxShots', { max: LIMITS.cues }), true);
+    const now = Math.round(stage.timeline.time * 1000);
+    if (now > LIMITS.showMs) return toast(t('show.maxTime'), true);
+    const shot = { t: now, id: holding, x, z };
     commit([...shots, shot]);
     selected = shot;
     stage.timeline.playing = true;
@@ -232,61 +233,61 @@
   }
   async function publish() {
     if (dirty && !(await save())) return;
-    await share(`/user/${game.me!.id}`, title || '我的煙火秀');
+    await share(`/user/${game.me!.id}`, title || t('show.mine'));
   }
   function useView() {
     camera = view.stage?.rig.save();
     dirty = true;
-    toast('觀眾會從這個視角開始看');
+    toast(t('show.viewSet'));
   }
 </script>
 
 <svelte:window {onkeydown} onbeforeunload={(e) => dirty && e.preventDefault()} />
 
 {#if !game.me}
-  <Gate title="編排煙火秀" text="登入後，用你做的和收藏的煙火編一場秀，再把連結分享給朋友。" />
+  <Gate title={t('h.show')} text={t('show.gate')} />
 {:else if !all.length}
   <section class="panel none">
     <div class="scroll">
-      <h1>先準備煙火</h1>
-      <p class="soft">編秀需要至少一顆煙火。自己做一顆，或打開朋友分享的連結領一顆。</p>
-      <a class="btn main" href="/studio">做第一顆煙火</a>
+      <h1>{t('h.needFireworks')}</h1>
+      <p class="soft">{t('show.need')}</p>
+      <a class="btn main" href="/studio">{t('user.first')}</a>
     </div>
   </section>
 {:else}
   {#if selected}
     <div class="map">
       <svg
-        viewBox="-270 -270 540 540" role="img" aria-label="湖面俯瞰圖，拖曳調整發射位置"
+        viewBox="-270 -270 540 540" role="img" aria-label={t('show.map')}
         onpointerdown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); mapDrag = shots; moveOnMap(e); }}
         onpointermove={moveOnMap} onpointerup={endMap} onpointercancel={endMap}
       >
         <circle r="262" class="lake" />
         <path d="M0 -262V262M-262 0H262" class="cross" />
-        <text y="250" text-anchor="middle">岸邊</text>
+        <text y="250" text-anchor="middle">{t('show.shore')}</text>
         {#each shots as s}{#if s !== selected && Math.abs(s.t - selected.t) < 1500}<circle cx={s.x} cy={s.z} r="10" class="near" />{/if}{/each}
         <circle cx={selected.x} cy={selected.z} r="20" class="now" />
       </svg>
-      <button class="btn quiet" onclick={remove}><Trash size={16} />刪除這發</button>
+      <button class="btn quiet" onclick={remove}><Trash size={16} />{t('show.deleteShot')}</button>
     </div>
   {:else if !shots.length}
-    <p class="empty on-sky">選一顆煙火，點一下夜空就會發射，同時記進這場秀。</p>
+    <p class="empty on-sky">{t('show.empty')}</p>
   {/if}
 
-  <section class="dock" aria-label="編排">
+  <section class="dock" aria-label={t('show.timeline')}>
     <div class="top">
-      <button class="btn icon" onclick={() => view.stage?.timeline.seek(0)} aria-label="回到開頭" title="回到開頭"><Restart size={18} /></button>
-      <button class="btn icon" onclick={toggle} aria-label={view.playing ? '暫停' : '播放'}>
+      <button class="btn icon" onclick={() => view.stage?.timeline.seek(0)} aria-label={t('show.toStart')} title={t('show.toStart')}><Restart size={18} /></button>
+      <button class="btn icon" onclick={toggle} aria-label={t(view.playing ? 'pause' : 'play')}>
         {#if view.playing}<Pause size={18} />{:else}<Play size={18} />{/if}
       </button>
-      <input class="field" placeholder="這場秀的名字" aria-label="煙火秀名稱" maxlength={LIMITS.nameLength} bind:value={title} oninput={() => (dirty = true)} />
-      <button class="btn icon" onclick={undo} disabled={!history.length} aria-label="復原" title="復原"><Undo size={18} /></button>
-      <button class="btn tool" onclick={auto} title="自動編排"><Wand size={18} /><span>自動編排</span></button>
-      <button class="btn tool" onclick={useView} title="用目前視角開場"><Camera size={18} /><span>用目前視角開場</span></button>
-      <button class="btn tool save" onclick={save} disabled={!dirty || saving}>{saving ? '儲存中' : dirty ? '儲存' : '已儲存'}</button>
-      <button class="btn main" onclick={publish} disabled={!shots.length || saving}>分享</button>
+      <input class="field" placeholder={t('show.name')} aria-label={t('show.name.label')} maxlength={LIMITS.nameLength} bind:value={title} oninput={() => (dirty = true)} />
+      <button class="btn icon" onclick={undo} disabled={!history.length} aria-label={t('show.undo')} title={t('show.undo')}><Undo size={18} /></button>
+      <button class="btn tool" onclick={auto} title={t('show.auto')}><Wand size={18} /><span>{t('show.auto')}</span></button>
+      <button class="btn tool" onclick={useView} title={t('show.view')}><Camera size={18} /><span>{t('show.view')}</span></button>
+      <button class="btn tool save" onclick={save} disabled={!dirty || saving}>{t(saving ? 'studio.saving' : dirty ? 'show.save' : 'show.saved')}</button>
+      <button class="btn main" onclick={publish} disabled={!shots.length || saving}>{t('share')}</button>
     </div>
-    <div class="hand" role="group" aria-label="選擇煙火">
+    <div class="hand" role="group" aria-label={t('show.pick')}>
       {#each all as f, i (f.id)}
         <button aria-pressed={holding === f.id} onclick={() => (hand = f.id)} title={f.name} aria-label={f.name}>
           <Plate recipe={f.recipe} />{#if i < 9}<kbd>{i + 1}</kbd>{/if}
@@ -300,7 +301,7 @@
           {#each { length: Math.ceil(seconds / 5) } as _, i}<span style:left="{i * 5 * PX}px">{i * 5}</span>{/each}
         </div>
         {#each placed as { shot, f, x, lane } (shot)}
-          <button class="mark" aria-pressed={shot === selected} aria-label="{f.name}，{(shot.t / 1000).toFixed(1)} 秒" style:translate="{x}px {22 + lane * (MARK + 2)}px" onpointerdown={(e) => grab(e, shot)} onfocus={() => (selected = shot)}>
+          <button class="mark" aria-pressed={shot === selected} aria-label={t('show.mark', { name: f.name, t: (shot.t / 1000).toFixed(1) })} style:translate="{x}px {22 + lane * (MARK + 2)}px" onpointerdown={(e) => grab(e, shot)} onfocus={() => (selected = shot)}>
             <Plate recipe={f.recipe} />
           </button>
         {/each}

@@ -1,10 +1,12 @@
 import { Hono, type Context } from 'hono';
 import type { ErrorCode } from '../shared/api';
+import { isPlace } from '../shared/places';
 import { cleanName, parseRecipe } from '../shared/recipe';
 import { isId, parseShow } from '../shared/show';
 import { authenticate } from './auth';
 import * as db from './db';
 import { sharePage } from './share';
+import { weatherOf } from './weather';
 
 type App = { Bindings: Env; Variables: { me: { id: string; uid: string } } };
 
@@ -49,6 +51,13 @@ app.get('/api/users/:id', async (c) => {
   const id = c.req.param('id');
   const user = isId(id) ? await db.getUser(c.env.DB, id) : null;
   return user ? c.json(user, 200, { 'Cache-Control': PUBLIC_CACHE }) : fail(c, 404, 'not_found');
+});
+
+app.get('/api/weather/:place', async (c) => {
+  const place = c.req.param('place');
+  if (!isPlace(place) || place === 'lake') return fail(c, 404, 'not_found');
+  const weather = await weatherOf(c.env.DB, place);
+  return c.json(weather, 200, { 'Cache-Control': weather ? 'public, max-age=300, s-maxage=300' : 'public, max-age=60, s-maxage=60' });
 });
 
 // 預覽文字用英文：快取只看網址，無法依讀者的語言回應不同內容

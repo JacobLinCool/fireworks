@@ -24,6 +24,7 @@ uniform vec4 uA[4];         // delay, radius, life, gravity
 uniform vec4 uB[4];         // trail, size, strobe, splitTime
 uniform vec3 uFrom[4];
 uniform vec3 uTo[4];
+uniform vec2 uWind;         // 風，每秒公尺
 uniform vec2 uPixel;        // 一個像素對應的視角大小, 亮度
 
 attribute vec3 aDir;
@@ -155,7 +156,7 @@ void main() {
       size = uA[L].y * .55; color = uFrom[L] * .5 + vec3(.55, .5, .42); vSoft = 1.;
     } else {
       float age = max(t, 0.);
-      p = aDir * uA[L].y * .62 * (1. - exp(-K * age)) + vec3(age * 1.8, -age * .35, 0.);
+      p = aDir * uA[L].y * .62 * (1. - exp(-K * age)) + vec3(uWind.x * age, -age * .35, uWind.y * age);
       size = uA[L].y * (.28 + .3 * (1. - exp(-age * .8)));
       glow = step(0., t) * smoothstep(0., .5, age) * max(0., 1. - age / 3.) * (.012 + .03 * exp(-age * 1.6));
       color = mix(uFrom[L], uTo[L], smoothstep(.3, 1.4, age)) + .15; vSoft = 1.;
@@ -307,7 +308,9 @@ export function compile(recipe: Recipe): Compiled {
   };
 }
 
-const shared = { uPixel: { value: new THREE.Vector2(0.001, 1) } };
+const shared = { uPixel: { value: new THREE.Vector2(0.001, 1) }, uWind: { value: new THREE.Vector2(1.8, 0) } };
+/** 煙飄走的方向與速度 */
+export const setWind = (x: number, z: number) => void shared.uWind.value.set(x, z);
 /** 解析度或視角改變時呼叫，讓遠處的星維持至少一個像素 */
 export const setPixelScale = (v: number) => void (shared.uPixel.value.x = v);
 
@@ -335,7 +338,7 @@ export class Shell {
     for (const m of [this.ribbon, this.sprite]) {
       m.frustumCulled = false;
       m.material.uniforms.uTime = this.time;
-      m.material.uniforms.uPixel = shared.uPixel;
+      Object.assign(m.material.uniforms, shared);
       this.object.add(m);
     }
   }

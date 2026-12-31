@@ -212,6 +212,7 @@ button {
     bottom: 0;
     width: auto;
     height: 54dvh;
+    anchor-name: --floor;
     border-radius: 16px 16px 0 0;
   }
   .panel > .foot {

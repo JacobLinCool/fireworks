@@ -80,6 +80,9 @@
         format={(v) => (v ? `${Math.round(v * 100)}%` : t('cam.muted'))}
         bind:value={() => view.volume, (v) => view.setVolume(v)}
       />
+      {#if (scene.edit || !scene.fixed) && scene.current !== 'lake'}
+        <label class="live"><input type="checkbox" bind:checked={() => scene.live, (v) => scene.setLive(v)} />{t('weather.live')}</label>
+      {/if}
     </div>
   {/if}
 </div>
@@ -158,6 +161,21 @@
     padding: 14px 16px 8px;
     border-radius: 12px;
     background: var(--ink);
+  }
+  .pop .live {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    color: var(--text);
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+  .live input {
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    accent-color: var(--gold);
   }
   .hint {
     position: absolute;

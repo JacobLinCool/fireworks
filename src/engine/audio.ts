@@ -11,8 +11,8 @@ const MAX_LAUNCHES = 8;
 type Echo = 'mountains' | 'skyline' | 'open';
 /** 會傳回回音的地方：[弧度, 距離]。山的回音拖得長，大樓的回音近、短而清楚 */
 const ECHOES: Record<Echo, { at: [number, number][]; speed: number; gain: number }> = {
-  mountains: { at: [[0.5, 1200], [2.2, 1350], [3.9, 1200], [5.3, 1750]], speed: 1, gain: 0.85 },
-  skyline: { at: [[4.0, 900], [4.9, 960], [5.6, 930], [1.8, 1150]], speed: 1.7, gain: 0.7 },
+  mountains: { at: [[0.5, 1200], [2.2, 1350], [3.9, 1200], [5.3, 1750]], speed: 1, gain: 0.55 },
+  skyline: { at: [[4.0, 900], [4.9, 960], [5.6, 930], [1.8, 1150]], speed: 1.7, gain: 0.45 },
   open: { at: [], speed: 1, gain: 0 },
 };
 const reflector = ([angle, r]: [number, number]) => new THREE.Vector3(Math.cos(angle) * r, 60, Math.sin(angle) * r);
@@ -41,6 +41,9 @@ export class Sound {
   private bank!: Bank;
   private water!: GainNode;
   private wind!: GainNode;
+  private shower!: GainNode;
+  /** 雨勢 0–1 */
+  rain = 0;
   private voices = 0;
   private launches = 0;
   private level = 0.8;
@@ -128,6 +131,7 @@ export class Sound {
     };
     this.water = loop('bandpass', 420, 0.5);
     this.wind = loop('lowpass', 480, 0.3);
+    this.shower = loop('bandpass', 2400, 0.3);
   }
 
   /** 每一幀更新耳朵的位置與方向，聲音才會隨著鏡頭轉動 */
@@ -155,6 +159,7 @@ export class Sound {
     // 靠近水面聽得到水聲；飛得快聽得到風聲
     this.water.gain.setTargetAtTime(0.012 * Math.exp(-y / 45) * (1 + 0.5 * Math.sin(now * 0.7)), now, 0.3);
     this.wind.gain.setTargetAtTime(0.004 + 0.13 * (this.speed / 190) ** 1.6, now, 0.15);
+    this.shower.gain.setTargetAtTime(0.045 * this.rain, now, 0.6);
   }
 
   private get ready() {
@@ -185,7 +190,7 @@ export class Sound {
     input.connect(air).connect(panner).connect(this.bus);
     // 殘響比直接聲衰減得慢，所以越遠的聲音聽起來越空曠
     const send = ctx.createGain();
-    send.gain.value = 0.26 * Math.sqrt(NEAR / Math.max(NEAR, distance)) * (NEAR / (NEAR + distance));
+    send.gain.value = 0.18 * Math.sqrt(NEAR / Math.max(NEAR, distance)) * (NEAR / (NEAR + distance));
     air.connect(send).connect(this.room);
     this.voices++;
     return { input, panner, distance, start: ctx.currentTime + distance / SOUND_SPEED / rate };

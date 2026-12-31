@@ -45,4 +45,4 @@ for (let k = 0; k < 26; k++) at(M + 47.5 + k * 0.16, [peony, fan, snow, ring, fa
 [-220, -110, 0, 110, 220].forEach((x) => at(M + 53, willow, x, -50)); [-165, -55, 55, 165].forEach((x) => { at(M + 53.3, fan, x, 30); at(M + 54.2, willow, x, -80); });
 cues.sort((a, b) => a[0] - b[0]);
 
-export default { name: '2026-2027', title: '2026 → 2027 跨年', place: 'taipei', fireworks: works, cues };
+export default { name: '2026-2027', title: '2026 → 2027 跨年', place: 'taipei', weather: 'clear', fireworks: works, cues };

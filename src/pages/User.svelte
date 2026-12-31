@@ -73,6 +73,7 @@
   // 看別人的秀，場景一律照作者的設定，不受觀眾自己的場景影響
   $effect(() => {
     scene.fixed = saved?.place ?? 'lake';
+    scene.fixedLive = saved?.weather !== 'clear';
     return () => (scene.fixed = undefined);
   });
 
@@ -304,5 +305,11 @@
   .art {
     flex: 0 0 50px;
     border-radius: 6px;
+  }
+  /* 播放列幾乎占滿寬度時，天氣資訊移到它上方 */
+  @media (max-width: 1080px) {
+    .bar {
+      anchor-name: --floor;
+    }
   }
 </style>

@@ -9,6 +9,8 @@ import { loadCity } from '../scenery';
 import { Sound } from './audio';
 import { CameraRig } from './camera';
 import { Environment } from './environment';
+import { NEAR_LAYER } from './rain';
+import type { Sky } from './sky';
 import { setPixelScale } from './shell';
 import { Timeline } from './timeline';
 import { riseTime } from './timing';
@@ -50,6 +52,7 @@ export class Stage {
     this.renderer.toneMappingExposure = 1.15;
     this.quality = matchMedia('(pointer: coarse)').matches ? 2 : 1;
 
+    this.camera.layers.enable(NEAR_LAYER);
     const root = new THREE.Group();
     this.environment = new Environment(QUALITY[this.quality]!.reflection);
     this.scene.add(this.environment.object, root);
@@ -95,6 +98,10 @@ export class Stage {
     }
   }
 
+  setSky(sky: Sky) {
+    this.environment.setSky(sky);
+  }
+
   private resize = () => {
     const w = innerWidth;
     const h = innerHeight;
@@ -134,6 +141,7 @@ export class Stage {
     this.rig.applyInset(innerWidth, innerHeight);
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
+    this.sound.rain = this.environment.rain;
     this.sound.update(this.camera, dt);
     const pixels = innerHeight * this.renderer.getPixelRatio();
     setPixelScale(Math.tan((this.camera.fov * Math.PI) / 360) / pixels);

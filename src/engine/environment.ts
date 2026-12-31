@@ -1,12 +1,19 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
+import { Falling } from './rain';
 import { seeded } from './shapes';
+import { setWind } from './shell';
+import { CALM, type Sky } from './sky';
 import { cityMaterial, lampMaterial } from '../scenery/material';
 import type { Scenery } from '../scenery';
 import type { Flash } from './timeline';
 
 const HORIZON = new THREE.Color(0x24396b);
 const ZENITH = new THREE.Color(0x070d26);
+/** 日落後的天色，以及被城市燈光照亮的雲 */
+const DUSK = { horizon: new THREE.Color(0x6d6a9c), zenith: new THREE.Color(0x1d2c62) };
+const OVERCAST = { horizon: new THREE.Color(0x323d5c), zenith: new THREE.Color(0x161d33) };
+const FOG = { horizon: new THREE.Color(0x56658a), zenith: new THREE.Color(0x232d48) };
 
 /** 夜空、水燈、湖面，以及環繞四周的遠山或城市。背景會被煙火的光照亮。 */
 export class Environment {
@@ -20,6 +27,16 @@ export class Environment {
     /** 背景升起的程度，換場景時從 0 到 1 */
     uRise: { value: 1 },
     uPixels: { value: 1000 },
+    uDusk: { value: 0 },
+    uSide: { value: 1 },
+    uLit: { value: 1 },
+    uCloud: { value: 0 },
+    uRain: { value: 0 },
+    uSnow: { value: 0 },
+    uMist: { value: 0 },
+    uWind: { value: new THREE.Vector2(...CALM.wind) },
+    /** 被風吹走的距離。直接累加，風速改變時雲和雨才不會跳動 */
+    uDrift: { value: new THREE.Vector2() },
   };
   private water: Reflector;
   private lakeHills = this.hills();
@@ -30,14 +47,17 @@ export class Environment {
   private zenith = ZENITH;
   private city = cityMaterial(this.uniforms);
   private lamp = lampMaterial(this.uniforms);
+  private falling = new Falling(this.uniforms);
+  private sky: Sky = CALM;
+  private tint = new THREE.Color();
 
   constructor(reflectionSize: number) {
-    this.object.add(this.sky(), this.stars(), this.lakeHills, this.lanterns());
+    this.object.add(this.dome(), this.stars(), this.lakeHills, this.lanterns(), this.falling.object);
     this.water = this.lake(reflectionSize);
     this.object.add(this.water);
   }
 
-  private sky() {
+  private dome() {
     return new THREE.Mesh(
       new THREE.SphereGeometry(4000, 32, 16),
       new THREE.ShaderMaterial({
@@ -46,15 +66,27 @@ export class Environment {
         uniforms: this.uniforms,
         vertexShader: `varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }`,
         fragmentShader: `
-          varying vec3 vDir; uniform vec3 uHorizon, uZenith; uniform vec3 uFlashPos[4]; uniform vec3 uFlashColor[4];
+          varying vec3 vDir; uniform vec3 uHorizon, uZenith; uniform float uDusk, uSide, uCloud; uniform vec2 uDrift; uniform vec3 uFlashPos[4]; uniform vec3 uFlashColor[4];
           float hash(vec2 p){ return fract(sin(dot(p, vec2(12.98, 78.23))) * 43758.54); }
+          float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f *= f * (3. - 2. * f);
+            return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + 1.), f.x), f.y); }
           void main(){
             vec3 d = normalize(vDir);
             float h = pow(clamp(1. - max(d.y, 0.), 0., 1.), 3.5);
             vec3 c = mix(uZenith, uHorizon, h);
+            // 餘暉：貼近地平線、靠太陽那一側最紅
+            float west = .5 + .5 * dot(normalize(vec2(d.x, d.z) + 1e-5), vec2(uSide * .64, -.77));
+            c += vec3(.62, .2, .07) * uDusk * (1. - .75 * uCloud) * west * west * west * exp(-max(d.y, 0.) * 7.);
+            float cover = 0.;
+            if (uCloud > .02 && d.y > .01) {
+              vec2 p = d.xz / (d.y + .12) * 1.3 - uDrift * .0025;
+              float n = noise(p) * .55 + noise(p * 2.3 + 7.) * .28 + noise(p * 5.1 + 3.) * .17;
+              cover = smoothstep(.78 - uCloud * .75, 1.05 - uCloud * .55, n) * smoothstep(.01, .14, d.y);
+              c = mix(c, uHorizon * (.38 + .5 * n), cover * .8);
+            }
             for (int i = 0; i < 4; i++) {
               float a = max(dot(d, normalize(uFlashPos[i])), 0.);
-              c += uFlashColor[i] * (.004 + .02 * pow(a, 8.));
+              c += uFlashColor[i] * (.004 + .02 * pow(a, 8.)) * (1. + cover * 1.2);   // 雲會映出煙火的光
             }
             c += (hash(gl_FragCoord.xy) - .5) / 255.;   // 抖動，避免漸層出現色階
             gl_FragColor = vec4(c, 1.);
@@ -84,8 +116,8 @@ export class Environment {
         depthWrite: false,
         blending: THREE.AdditiveBlending,
         uniforms: this.uniforms,
-        vertexShader: `attribute float aSize; varying float vA; uniform float uTime;
-          void main(){ vA = (.35 + .2 * sin(uTime * (1. + aSize) + position.x)) * smoothstep(200., 1500., position.y);
+        vertexShader: `attribute float aSize; varying float vA; uniform float uTime, uCloud, uDusk;
+          void main(){ vA = (.35 + .2 * sin(uTime * (1. + aSize) + position.x)) * smoothstep(200., 1500., position.y) * (1. - smoothstep(.1, .85, uCloud)) * (1. - .8 * uDusk);
           gl_PointSize = aSize * 1.8; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }`,
         fragmentShader: `varying float vA; void main(){ float d = length(gl_PointCoord - .5); gl_FragColor = vec4(vec3(.75,.85,1.) * vA * smoothstep(.5,.1,d), 1.); }`,
       }),
@@ -124,9 +156,10 @@ export class Environment {
             uniforms: { ...this.uniforms, uBase: { value: new THREE.Color(base) } },
             vertexShader: `varying vec3 vPos; uniform float uRise; void main(){ vPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position.x, position.y * uRise, position.z, 1.); }`,
             fragmentShader: `
-              varying vec3 vPos; uniform vec3 uBase, uHorizon; uniform vec3 uFlashPos[4]; uniform vec3 uFlashColor[4];
+              varying vec3 vPos; uniform vec3 uBase, uHorizon; uniform float uMist; uniform vec3 uFlashPos[4]; uniform vec3 uFlashColor[4];
               void main(){
                 vec3 c = mix(uHorizon * .55, uBase, smoothstep(-10., 120., vPos.y));
+                c = mix(c, uHorizon * .55, 1. - exp(-distance(cameraPosition, vPos) * uMist));
                 for (int i = 0; i < 4; i++) {
                   vec3 l = uFlashPos[i] - vPos; float d = length(l);
                   c += (uBase * 2. + .008) * uFlashColor[i] * (700. / (300. + d)) * (.4 + .6 * smoothstep(0., 150., vPos.y));
@@ -188,11 +221,12 @@ export class Environment {
           textureMatrix: { value: null },
           uTime: { value: 0 },
           uHorizon: { value: HORIZON },
+          uRain: { value: 0 },
         },
         vertexShader: `uniform mat4 textureMatrix; varying vec4 vUv; varying vec3 vPos;
           void main(){ vUv = textureMatrix * vec4(position,1.); vec4 w = modelMatrix * vec4(position,1.); vPos = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
         fragmentShader: `
-          uniform sampler2D tDiffuse; uniform float uTime; uniform vec3 uHorizon, color; varying vec4 vUv; varying vec3 vPos;
+          uniform sampler2D tDiffuse; uniform float uTime, uRain; uniform vec3 uHorizon, color; varying vec4 vUv; varying vec3 vPos;
           vec2 wave(vec2 p, float t){
             vec2 n = vec2(0.);
             n += vec2(cos(p.x * .11 + p.y * .05 + t * .9), sin(p.y * .13 - p.x * .03 + t * .8)) * .5;
@@ -200,9 +234,17 @@ export class Environment {
             n += vec2(cos(p.x * 1.3 + p.y * .9 - t * 2.4), sin(p.y * 1.5 - p.x * .7 + t * 2.1)) * .16;
             return n;
           }
+          // 雨滴打在水面的漣漪：每一格輪流冒出一圈往外擴散的波
+          vec2 drops(vec2 p, float t){
+            vec2 i = floor(p), f = fract(p) - .5;
+            float h = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5), age = fract(t * .9 + h);
+            vec2 q = f - (vec2(fract(h * 17.), fract(h * 53.)) - .5) * .5; float r = length(q);
+            return q / (r + .01) * sin((r - age * .42) * 60.) * exp(-abs(r - age * .42) * 22.) * (1. - age);
+          }
           void main(){
             vec3 v = cameraPosition - vPos; float dist = length(v); v /= dist;
-            vec2 n = wave(vPos.xz, uTime) * (1. / (1. + dist * .003));
+            vec2 n = wave(vPos.xz, uTime) * (1. / (1. + dist * .003)) * (1. + uRain * .5);
+            if (uRain > .02 && dist < 320.) n += (drops(vPos.xz * .45, uTime) + drops(vPos.xz * .8 + 9., uTime * 1.2)) * (.5 + uRain) * 1.6 * (1. - smoothstep(60., 320., dist));
             vec2 uv = vUv.xy / vUv.w;
             // 垂直方向拉長取樣，讓倒影像真正的水面一樣往鏡頭拖曳
             vec3 c = vec3(0.); float total = 0.;
@@ -233,6 +275,16 @@ export class Environment {
     this.next = scenery;
   }
 
+  /** 天色與天氣，會慢慢變過去 */
+  setSky(sky: Sky) {
+    this.sky = sky;
+  }
+
+  /** 目前的雨勢，雨聲跟著畫面一起變大變小 */
+  get rain() {
+    return this.uniforms.uRain.value;
+  }
+
   private swap(scenery: Scenery | null) {
     this.object.remove(this.backdrop);
     if (this.backdrop !== this.lakeHills) this.backdrop.children.forEach((c) => (c as THREE.Mesh).geometry.dispose());
@@ -258,9 +310,21 @@ export class Environment {
       }
     } else this.rise = Math.min(1, this.rise + dt / 1.6);
     this.uniforms.uRise.value = 1 - (1 - this.rise) ** 3;
-    const k = 1 - Math.exp(-dt * 2.5);
-    this.uniforms.uHorizon.value.lerp(this.horizon, k);
-    this.uniforms.uZenith.value.lerp(this.zenith, k);
+    const u = this.uniforms;
+    const s = this.sky;
+    const k = 1 - Math.exp(-dt * 1.6);
+    const ease = (v: { value: number }, to: number) => void (v.value += (to - v.value) * k);
+    ease(u.uDusk, s.dusk); ease(u.uSide, s.side); ease(u.uLit, s.lit); ease(u.uCloud, s.cloud);
+    ease(u.uRain, s.rain); ease(u.uSnow, s.snow); ease(u.uMist, s.mist);
+    u.uWind.value.x += (s.wind[0] - u.uWind.value.x) * k;
+    u.uWind.value.y += (s.wind[1] - u.uWind.value.y) * k;
+    setWind(u.uWind.value.x, u.uWind.value.y);
+    u.uDrift.value.addScaledVector(u.uWind.value, dt);
+    const paint = (to: THREE.Color, night: THREE.Color, part: 'horizon' | 'zenith') =>
+      to.lerp(this.tint.copy(night).lerp(DUSK[part], s.dusk).lerp(OVERCAST[part], s.cloud * (0.65 - 0.3 * s.dusk)).lerp(FOG[part], Math.min(0.8, s.mist * 700)), k);
+    paint(u.uHorizon.value, this.horizon, 'horizon');
+    paint(u.uZenith.value, this.zenith, 'zenith');
+    this.falling.update();
   }
 
   /** pixels 是畫面的實際像素高度，用來決定燈光點的大小 */
@@ -270,6 +334,7 @@ export class Environment {
     this.uniforms.uPixels.value = pixels;
     const water = (this.water.material as THREE.ShaderMaterial).uniforms;
     water.uTime!.value = time;
+    water.uRain!.value = this.uniforms.uRain.value;
     water.uHorizon!.value = this.uniforms.uHorizon.value;
     flashes.forEach((f, i) => {
       this.uniforms.uFlashPos.value[i]!.copy(f.position);

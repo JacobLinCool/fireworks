@@ -31,6 +31,8 @@
   let shots = $state.raw<Shot[]>([]);
   let camera = $state.raw<SavedCamera | undefined>();
   let city = $state<PlaceId | undefined>();
+  /** 跟著當地天氣，或固定成晴朗的夜晚 */
+  let live = $state(true);
   let history = $state.raw<Shot[][]>([]);
   let hand = $state<string | null>(null);
   let selected = $state.raw<Shot | null>(null);
@@ -50,6 +52,7 @@
     opened = true;
     // 新的秀先用作者自己的場景；以前存的秀沒有場景，觀眾看到的是湖邊
     city = show ? (show.place ?? 'lake') : scene.current;
+    live = show ? show.weather !== 'clear' : scene.live;
     if (!show) return;
     title = show.title;
     camera = show.camera;
@@ -83,6 +86,7 @@
   // 編排時，右側的「場景」用來設定這場秀的城市
   $effect(() => {
     scene.fixed = city;
+    scene.fixedLive = live;
   });
   const editing = $derived(!!game.me);
   $effect(() => {
@@ -92,8 +96,13 @@
       city = p;
       dirty = true;
     };
+    scene.editLive = (v) => {
+      live = v;
+      dirty = true;
+    };
     return () => {
       scene.edit = null;
+      scene.editLive = null;
       scene.fixed = undefined;
     };
   });
@@ -248,6 +257,7 @@
       cues: shots.map((s) => [s.t, ids.indexOf(s.id), s.x, s.z]),
       ...(camera ? { camera } : {}),
       ...(city ? { place: city } : {}),
+      ...(live ? {} : { weather: 'clear' }),
     };
     saving = true;
     const ok = await game.saveShow(show);
@@ -354,6 +364,7 @@
     pointer-events: none !important;
   }
   .dock {
+    anchor-name: --floor;
     position: absolute;
     right: 14px;
     bottom: 14px;

@@ -87,6 +87,14 @@ Sound (`audio.ts`, `synth.ts`) is synthesized in the browser and placed in 3D sp
 
 Each city is one small file in `src/scenery/cities`, downloaded only when it is chosen. The file describes the skyline with simple shapes and lights (`kit.ts`), and the whole city is then merged and drawn at once. To add a city, put its coordinates in `shared/places.ts`, write its file, and name it in every language. The tests build every city and check that nothing stands in the camera's way.
 
+### Weather and light
+
+A city follows its real weather and time of day. The Worker asks [Open-Meteo](https://open-meteo.com/), which needs no API key, and keeps the answer in D1 for everyone. One request at a time wins the right to refresh a city, so usage has a fixed ceiling however many people are watching. Only the coordinates of the city are sent, never anything about the player. When the service is down, the sky is simply clear.
+
+The height of the sun is calculated in the browser (`sky.ts`). Fireworks would be hard to see in daylight, so the sky never gets brighter than dusk. An author can also fix a show to a clear night.
+
+The free service is for non-commercial use, and the link to Open-Meteo must stay next to the weather. Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
 ### Firework files
 
 `shared/file.ts` handles export and import. The ranges and shapes in the `instruction` field come from the constants in `shared/recipe.ts`. When a shape or field is added, the type check asks for its description. Import problems are reported as a code and a position, and the UI translates them.

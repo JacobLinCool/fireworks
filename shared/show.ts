@@ -20,6 +20,8 @@ export interface Show {
   camera?: Camera;
   /** 作者選的城市背景。沒有就是湖邊 */
   place?: PlaceId;
+  /** 固定成晴朗的夜晚。沒有就跟著那座城市現在的天氣與天色 */
+  weather?: 'clear';
 }
 
 export const ID_PATTERN = /^[1-9A-HJ-NP-Za-km-z]{12}$/;
@@ -68,6 +70,7 @@ export function parseShow(v: unknown, cleanName: (v: unknown) => string): Show |
       };
     }
     if (isPlace(s.place)) show.place = s.place;
+    if (s.weather === 'clear') show.weather = 'clear';
     return show;
   } catch {
     return null;

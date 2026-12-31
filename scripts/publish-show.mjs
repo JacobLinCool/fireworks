@@ -30,8 +30,8 @@ const works = await Promise.all(
   }),
 );
 if (works.length > LIMITS.fireworks) throw new Error(`最多 ${LIMITS.fireworks} 個煙火`);
-const show = parseShow({ v: 1, title: source.title, place: source.place, ids: works.map((w) => w.id), cues: source.cues }, cleanName);
-if (!show || show.cues.length !== source.cues.length || show.place !== source.place) throw new Error('編排不合格式');
+const show = parseShow({ v: 1, title: source.title, place: source.place, weather: source.weather, ids: works.map((w) => w.id), cues: source.cues }, cleanName);
+if (!show || show.cues.length !== source.cues.length || show.place !== source.place || show.weather !== source.weather) throw new Error('編排不合格式');
 
 const q = (v) => (typeof v === 'number' ? v : `'${v.replaceAll("'", "''")}'`);
 const now = Date.now();

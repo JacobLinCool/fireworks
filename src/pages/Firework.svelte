@@ -142,6 +142,7 @@
   }
   @media (max-width: 760px) {
     article {
+      anchor-name: --floor;
       bottom: max(14px, env(safe-area-inset-bottom));
     }
   }

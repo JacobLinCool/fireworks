@@ -1,14 +1,17 @@
 <script lang="ts">
   import Shrink from '@lucide/svelte/icons/minimize';
+  import { untrack } from 'svelte';
   import { fly } from 'svelte/transition';
   import { t } from './lib/i18n.svelte';
   import { router } from './lib/router.svelte';
   import { scene } from './lib/scene.svelte';
   import { toast, toasts } from './lib/toast.svelte';
   import { view } from './lib/view.svelte';
+  import { weather } from './lib/weather.svelte';
   import CameraRail from './ui/CameraRail.svelte';
   import Header from './ui/Header.svelte';
   import Stick from './ui/Stick.svelte';
+  import WeatherNote from './ui/WeatherNote.svelte';
   import Welcome from './ui/Welcome.svelte';
   import Box from './pages/Box.svelte';
   import FireworkPage from './pages/Firework.svelte';
@@ -27,6 +30,11 @@
   $effect(() => void view.start(canvas));
   $effect(() => {
     void view.stage?.setPlace(scene.current).then((ok) => ok || toast(t('scene.failed'), true));
+  });
+  $effect(() => {
+    if (!view.stage) return;
+    const { current, live } = scene;
+    return untrack(() => weather.follow(current, live));
   });
   $effect(() => {
     void route;
@@ -73,6 +81,7 @@
     </section>
   {/if}
   <CameraRail />
+  <WeatherNote />
   {#if view.stage && welcome}<Welcome />{/if}
 </div>
 
